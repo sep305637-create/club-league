@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "680322933105",
+    "project_id": "school-6ca1e",
+    "storage_bucket": "school-6ca1e.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:680322933105:android:70fe90e2b96ee09f0b96d0",
+        "android_client_info": {
+          "package_name": "ir.aliibnabitalib.school"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "680322933105-r93vftcojea85ttfvpfa1mtdl81i2kh6.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC_ebJ1zda6AScqFJWPrJc5DKZ9afMFe-s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "680322933105-r93vftcojea85ttfvpfa1mtdl81i2kh6.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

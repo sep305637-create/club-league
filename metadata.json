@@ -1,0 +1,6 @@
+{
+  "name": "کلاب لیگ",
+  "description": "کلاب لیگ (CLUB LEAGUE) — بازی آنلاین چندنفره مدیریت باشگاه فوتبال با ۷ لیگ معتبر، ۹۸ باشگاه، ترکیب ۲۰ نفره واقعی، موتور شبیه‌سازی سرورمحور، سوپرکاپ، نقل‌وانتقالات و اقتصاد FC Coin",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

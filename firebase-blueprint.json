@@ -1,0 +1,763 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated manager account with private wallet, single-device lock, and career stats.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "normalizedUsername": { "type": "string" },
+        "publicId": { "type": "string" },
+        "needsPersianName": { "type": "boolean" },
+        "joinedJalali": { "type": "string" },
+        "privateEmail": { "type": "string" },
+        "privacyShowClubStats": { "type": "boolean" },
+        "privacyAllowFriendRequests": { "type": "boolean" },
+        "avatarUrl": { "type": "string" },
+        "activeDeviceId": { "type": "string" },
+        "activeDeviceLabel": { "type": "string" },
+        "role": { "type": "string", "enum": ["manager", "admin"] },
+        "temporarilyDisabled": { "type": "boolean" },
+        "fcTokenBalance": { "type": "integer" },
+        "diamondBalance": { "type": "integer" },
+        "chatMutedUntilMs": { "type": "integer" },
+        "lastDailyPackAtMs": { "type": "integer" },
+        "careerMatches": { "type": "integer" },
+        "careerWins": { "type": "integer" },
+        "careerDraws": { "type": "integer" },
+        "careerLosses": { "type": "integer" },
+        "careerTitles": { "type": "integer" },
+        "globalRankScore": { "type": "integer" },
+        "clubId": { "type": "string" },
+        "clubNameFa": { "type": "string" },
+        "leagueCode": { "type": "string" },
+        "tutorialCompleted": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "activeDeviceId", "role", "temporarilyDisabled", "fcTokenBalance", "chatMutedUntilMs", "lastDailyPackAtMs", "careerMatches", "careerWins", "careerDraws", "careerLosses", "careerTitles", "globalRankScore", "tutorialCompleted", "createdAt", "updatedAt"]
+    },
+    "UserLoginHistory": {
+      "title": "UserLoginHistory",
+      "description": "Login audit log scoped to user subcollection.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "deviceId": { "type": "string" },
+        "deviceLabel": { "type": "string" },
+        "status": { "type": "string" },
+        "jalaliDate": { "type": "string" },
+        "iranTime": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "deviceId", "deviceLabel", "status", "jalaliDate", "iranTime", "createdAt"]
+    },
+    "LedgerEntry": {
+      "title": "LedgerEntry",
+      "description": "FC Token financial transaction ledger entry under user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "delta": { "type": "integer" },
+        "balanceAfter": { "type": "integer" },
+        "category": { "type": "string" },
+        "descriptionFa": { "type": "string" },
+        "jalaliDate": { "type": "string" },
+        "currencyType": { "type": "string", "enum": ["coin", "diamond"] },
+        "entryType": { "type": "string", "enum": ["income", "expense"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "delta", "balanceAfter", "category", "descriptionFa", "jalaliDate", "createdAt"]
+    },
+    "CoachPublicProfile": {
+      "title": "CoachPublicProfile",
+      "description": "Non-PII public manager profile for global coach ranking and coaching offers.",
+      "type": "object",
+      "properties": {
+        "realm": { "type": "string" },
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "normalizedUsername": { "type": "string" },
+        "publicId": { "type": "string" },
+        "joinedJalali": { "type": "string" },
+        "privacyShowClubStats": { "type": "boolean" },
+        "privacyAllowFriendRequests": { "type": "boolean" },
+        "avatarUrl": { "type": "string" },
+        "clubId": { "type": "string" },
+        "clubNameFa": { "type": "string" },
+        "leagueCode": { "type": "string" },
+        "careerMatches": { "type": "integer" },
+        "careerWins": { "type": "integer" },
+        "careerDraws": { "type": "integer" },
+        "careerLosses": { "type": "integer" },
+        "careerTitles": { "type": "integer" },
+        "globalRankScore": { "type": "integer" },
+        "lookingForClub": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["realm", "uid", "displayName", "careerMatches", "careerWins", "careerDraws", "careerLosses", "careerTitles", "globalRankScore", "lookingForClub", "updatedAt"]
+    },
+    "Season": {
+      "title": "Season",
+      "description": "Game season state and current transfer window.",
+      "type": "object",
+      "properties": {
+        "realm": { "type": "string" },
+        "seasonNumber": { "type": "integer" },
+        "status": { "type": "string", "enum": ["upcoming", "active", "archived"] },
+        "transferWindow": { "type": "string", "enum": ["opening", "closed_1", "midseason", "closed_2"] },
+        "startedAtMs": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["realm", "seasonNumber", "status", "transferWindow", "startedAtMs", "updatedAt"]
+    },
+    "League": {
+      "title": "League",
+      "description": "One of the 10 verified football leagues with weekly Friday 00:00 IRST activation.",
+      "type": "object",
+      "properties": {
+        "realm": { "type": "string" },
+        "code": { "type": "string" },
+        "nameFa": { "type": "string" },
+        "nameOriginal": { "type": "string" },
+        "countryFa": { "type": "string" },
+        "qualityTier": { "type": "number" },
+        "capacity": { "type": "integer" },
+        "minActiveUsers": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "realUsersCount": { "type": "integer" },
+        "lastCheckedAtMs": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["realm", "code", "nameFa", "nameOriginal", "countryFa", "qualityTier", "capacity", "minActiveUsers", "active", "realUsersCount", "lastCheckedAtMs", "updatedAt"]
+    },
+    "Club": {
+      "title": "Club",
+      "description": "Verified football club belonging to one of the 10 leagues.",
+      "type": "object",
+      "properties": {
+        "realm": { "type": "string" },
+        "leagueCode": { "type": "string" },
+        "nameFa": { "type": "string" },
+        "nameOriginal": { "type": "string" },
+        "shortCode": { "type": "string" },
+        "membershipVerified": { "type": "boolean" },
+        "verificationNote": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "stadiumName": { "type": "string" },
+        "stadiumLevel": { "type": "integer" },
+        "stadiumCapacity": { "type": "integer" },
+        "facilityLevel": { "type": "integer" },
+        "academyLevel": { "type": "integer" },
+        "fansCount": { "type": "integer" },
+        "fansMood": { "type": "integer" },
+        "winStreak": { "type": "integer" },
+        "lossStreak": { "type": "integer" },
+        "played": { "type": "integer" },
+        "wins": { "type": "integer" },
+        "draws": { "type": "integer" },
+        "losses": { "type": "integer" },
+        "gf": { "type": "integer" },
+        "ga": { "type": "integer" },
+        "pts": { "type": "integer" },
+        "trophiesCount": { "type": "integer" },
+        "honorsSummary": { "type": "string" },
+        "defaultFormation": { "type": "string" },
+        "defaultTactic": { "type": "string" },
+        "defaultStrategy": { "type": "string" },
+        "trainingClubLevel": { "type": "integer" },
+        "activeCoachId": { "type": "string" },
+        "ownedCoachIds": { "type": "array" },
+        "seasonSalariesPaidAtMs": { "type": "integer" },
+        "defaultLineupIds": { "type": "array" },
+        "defaultBenchIds": { "type": "array" },
+        "defaultPenaltyTakerId": { "type": "string" },
+        "defaultFreeKickTakerId": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["realm", "leagueCode", "nameFa", "nameOriginal", "shortCode", "membershipVerified", "ownerUid", "ownerName", "stadiumName", "stadiumLevel", "stadiumCapacity", "facilityLevel", "academyLevel", "fansCount", "fansMood", "winStreak", "lossStreak", "played", "wins", "draws", "losses", "gf", "ga", "pts", "updatedAt"]
+    },
+    "Player": {
+      "title": "Player",
+      "description": "Football player record with real API verification badge and technical ratings.",
+      "type": "object",
+      "properties": {
+        "realm": { "type": "string" },
+        "clubId": { "type": "string" },
+        "clubNameFa": { "type": "string" },
+        "leagueCode": { "type": "string" },
+        "nameFa": { "type": "string" },
+        "nameOriginal": { "type": "string" },
+        "age": { "type": "integer" },
+        "nationalityFa": { "type": "string" },
+        "primaryPosition": { "type": "string", "enum": ["GK", "DF", "MF", "FW"] },
+        "detailedPosition": { "type": "string" },
+        "shirtNumber": { "type": "integer", "minimum": 0, "maximum": 99, "description": "1..99 for club players; 0 for free agents" },
+        "ovr": { "type": "integer" },
+        "ovrExact": { "type": "number" },
+        "pace": { "type": "integer" },
+        "shooting": { "type": "integer" },
+        "passing": { "type": "integer" },
+        "defending": { "type": "integer" },
+        "physical": { "type": "integer" },
+        "dribbling": { "type": "integer" },
+        "goalkeeping": { "type": "integer" },
+        "paceExact": { "type": "number" },
+        "shootingExact": { "type": "number" },
+        "passingExact": { "type": "number" },
+        "defendingExact": { "type": "number" },
+        "physicalExact": { "type": "number" },
+        "dribblingExact": { "type": "number" },
+        "goalkeepingExact": { "type": "number" },
+        "ballControl": { "type": "number" },
+        "stamina": { "type": "number" },
+        "tackling": { "type": "number" },
+        "positioning": { "type": "number" },
+        "reactions": { "type": "number" },
+        "talentRating": { "type": "integer" },
+        "potentialOvr": { "type": "integer" },
+        "diamondPrice": { "type": "integer" },
+        "salaryTokens": { "type": "integer" },
+        "seasonProgressApplied": { "type": "integer" },
+        "popularityScore": { "type": "integer" },
+        "goalsCount": { "type": "integer" },
+        "assistsCount": { "type": "integer" },
+        "verificationStatus": { "type": "string", "enum": ["verified", "unverified"] },
+        "injuryStatus": { "type": "string", "enum": ["healthy", "minor", "moderate", "severe", "season_ending"] },
+        "injuryMatchesRemaining": { "type": "integer" },
+        "energy": { "type": "integer" },
+        "trainingGrowthUsed": { "type": "integer" },
+        "trainingGrowthCap": { "type": "integer" },
+        "contractYears": { "type": "integer" },
+        "contractExpiresAtMs": { "type": "integer" },
+        "freeAgent": { "type": "boolean" },
+        "retired": { "type": "boolean" },
+        "onTransferList": { "type": "boolean" },
+        "listedPrice": { "type": "integer" },
+        "listedCurrencyType": { "type": "string", "enum": ["coin", "diamond"] },
+        "listedDiamondPrice": { "type": "integer" },
+        "marketValueMin": { "type": "integer" },
+        "marketValueMax": { "type": "integer" },
+        "resaleLockedWindow": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["realm", "clubId", "nameFa", "nameOriginal", "age", "nationalityFa", "primaryPosition", "ovr", "pace", "shooting", "passing", "defending", "physical", "dribbling", "goalkeeping", "verificationStatus", "injuryStatus", "injuryMatchesRemaining", "energy", "trainingGrowthUsed", "trainingGrowthCap", "contractYears", "contractExpiresAtMs", "freeAgent", "retired", "onTransferList", "marketValueMin", "marketValueMax", "updatedAt"]
+    },
+    "Coach": {
+      "title": "Coach",
+      "description": "Training coach or assistant coach owned by a club manager.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "clubId": { "type": "string" },
+        "nameFa": { "type": "string" },
+        "nationalityType": { "type": "string", "enum": ["iranian", "foreign"] },
+        "qualityTier": { "type": "string", "enum": ["low", "basic", "standard", "high", "elite"] },
+        "assistant": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "catalogCoachId": { "type": "string" },
+        "ovr": { "type": "integer" },
+        "specialty": { "type": "string" },
+        "priceCoin": { "type": "integer" },
+        "priceDiamond": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "clubId", "nameFa", "nationalityType", "qualityTier", "assistant", "active", "createdAt"]
+    },
+    "TrainingLog": {
+      "title": "TrainingLog",
+      "description": "Audit log of player training sessions.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "clubId": { "type": "string" },
+        "playerId": { "type": "string" },
+        "playerName": { "type": "string" },
+        "attributeTrained": { "type": "string" },
+        "delta": { "type": "number" },
+        "costTokens": { "type": "integer" },
+        "programKey": { "type": "string" },
+        "coachId": { "type": "string" },
+        "clubLevel": { "type": "integer" },
+        "jalaliDate": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "clubId", "playerId", "playerName", "attributeTrained", "delta", "costTokens", "jalaliDate", "createdAt"]
+    },
+    "Match": {
+      "title": "Match",
+      "description": "Scheduled, 3-minute reveal-locked, or completed football match.",
+      "type": "object",
+      "properties": {
+        "realm": { "type": "string" },
+        "seasonNumber": { "type": "integer" },
+        "leagueCode": { "type": "string" },
+        "matchType": { "type": "string", "enum": ["league", "knockout", "friendly"] },
+        "roundNumber": { "type": "integer" },
+        "homeClubId": { "type": "string" },
+        "awayClubId": { "type": "string" },
+        "homeClubName": { "type": "string" },
+        "awayClubName": { "type": "string" },
+        "homeOwnerUid": { "type": "string" },
+        "awayOwnerUid": { "type": "string" },
+        "scheduledAtMs": { "type": "integer" },
+        "kickoffJalali": { "type": "string" },
+        "kickoffIrst": { "type": "string" },
+        "status": { "type": "string", "enum": ["scheduled", "in_progress", "completed"] },
+        "computedAtMs": { "type": "integer" },
+        "revealAtMs": { "type": "integer" },
+        "homeScore": { "type": "integer" },
+        "awayScore": { "type": "integer" },
+        "homeFormation": { "type": "string" },
+        "homeTactic": { "type": "string" },
+        "homeStrategy": { "type": "string" },
+        "awayFormation": { "type": "string" },
+        "awayTactic": { "type": "string" },
+        "awayStrategy": { "type": "string" },
+        "homeLineupIds": { "type": "array" },
+        "awayLineupIds": { "type": "array" },
+        "homeBenchIds": { "type": "array" },
+        "awayBenchIds": { "type": "array" },
+        "homePenaltyTakerId": { "type": "string" },
+        "homeFreeKickTakerId": { "type": "string" },
+        "awayPenaltyTakerId": { "type": "string" },
+        "awayFreeKickTakerId": { "type": "string" },
+        "scorerPlayerIds": { "type": "array" },
+        "assistPlayerIds": { "type": "array" },
+        "scorerNames": { "type": "array" },
+        "assistNames": { "type": "array" },
+        "reportSummary": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["realm", "seasonNumber", "matchType", "roundNumber", "homeClubId", "awayClubId", "homeClubName", "awayClubName", "homeOwnerUid", "awayOwnerUid", "scheduledAtMs", "kickoffJalali", "kickoffIrst", "status", "updatedAt"]
+    },
+    "TransferOffer": {
+      "title": "TransferOffer",
+      "description": "Hidden bilateral buy/swap/free_transfer/loan offer visible only to buyer and seller.",
+      "type": "object",
+      "properties": {
+        "participantUids": { "type": "array" },
+        "buyerClubId": { "type": "string" },
+        "buyerClubName": { "type": "string" },
+        "buyerOwnerUid": { "type": "string" },
+        "sellerClubId": { "type": "string" },
+        "sellerClubName": { "type": "string" },
+        "sellerOwnerUid": { "type": "string" },
+        "playerId": { "type": "string" },
+        "playerName": { "type": "string" },
+        "swapPlayerId": { "type": "string" },
+        "swapPlayerName": { "type": "string" },
+        "offerType": { "type": "string", "enum": ["buy", "swap", "free_transfer", "loan"] },
+        "offeredAmount": { "type": "integer" },
+        "currencyType": { "type": "string", "enum": ["coin", "diamond"] },
+        "diamondAmount": { "type": "integer" },
+        "buyerFeePaid": { "type": "integer" },
+        "sellerFeePaid": { "type": "integer" },
+        "loanDurationDays": { "type": "integer" },
+        "loanBuyoutAmount": { "type": "integer" },
+        "windowCode": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "rejected", "cancelled"] },
+        "buyerNotifiedAck": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participantUids", "buyerClubId", "buyerClubName", "buyerOwnerUid", "sellerClubId", "sellerClubName", "sellerOwnerUid", "playerId", "playerName", "offerType", "offeredAmount", "buyerFeePaid", "sellerFeePaid", "windowCode", "status", "createdAt", "updatedAt"]
+    },
+    "FriendlyRequest": {
+      "title": "FriendlyRequest",
+      "description": "Bilateral friendly match invitation between two clubs.",
+      "type": "object",
+      "properties": {
+        "participantUids": { "type": "array" },
+        "fromClubId": { "type": "string" },
+        "fromClubName": { "type": "string" },
+        "fromOwnerUid": { "type": "string" },
+        "fromOwnerName": { "type": "string" },
+        "toClubId": { "type": "string" },
+        "toClubName": { "type": "string" },
+        "toOwnerUid": { "type": "string" },
+        "toOwnerName": { "type": "string" },
+        "offeredFee": { "type": "integer" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "rejected", "cancelled"] },
+        "matchId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participantUids", "fromClubId", "fromClubName", "fromOwnerUid", "fromOwnerName", "toClubId", "toClubName", "toOwnerUid", "toOwnerName", "offeredFee", "status", "createdAt", "updatedAt"]
+    },
+    "LoanContract": {
+      "title": "LoanContract",
+      "description": "Active or completed player loan contract with buyout and recall fee.",
+      "type": "object",
+      "properties": {
+        "participantUids": { "type": "array" },
+        "playerId": { "type": "string" },
+        "playerName": { "type": "string" },
+        "ownerClubId": { "type": "string" },
+        "ownerClubName": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "borrowerClubId": { "type": "string" },
+        "borrowerClubName": { "type": "string" },
+        "borrowerUid": { "type": "string" },
+        "loanFee": { "type": "integer" },
+        "buyoutAmount": { "type": "integer" },
+        "earlyRecallFeePct": { "type": "integer" },
+        "endsAtMs": { "type": "integer" },
+        "status": { "type": "string", "enum": ["active", "returned", "recalled", "bought_out"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participantUids", "playerId", "playerName", "ownerClubId", "ownerClubName", "ownerUid", "borrowerClubId", "borrowerClubName", "borrowerUid", "loanFee", "earlyRecallFeePct", "endsAtMs", "status", "createdAt", "updatedAt"]
+    },
+    "TransferHistory": {
+      "title": "TransferHistory",
+      "description": "Player club transfer history (excludes price-change history).",
+      "type": "object",
+      "properties": {
+        "realm": { "type": "string" },
+        "playerId": { "type": "string" },
+        "playerName": { "type": "string" },
+        "fromClubName": { "type": "string" },
+        "toClubName": { "type": "string" },
+        "transferType": { "type": "string" },
+        "jalaliDate": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["realm", "playerId", "playerName", "fromClubName", "toClubName", "transferType", "jalaliDate", "createdAt"]
+    },
+    "NewsItem": {
+      "title": "NewsItem",
+      "description": "Automated in-game transfer, important match, league champion, and club news.",
+      "type": "object",
+      "properties": {
+        "realm": { "type": "string" },
+        "newsType": { "type": "string", "enum": ["club", "transfer", "match", "champion"] },
+        "importance": { "type": "string", "enum": ["normal", "important"] },
+        "eventKey": { "type": "string" },
+        "leagueCode": { "type": "string" },
+        "clubId": { "type": "string" },
+        "fromClubId": { "type": "string" },
+        "fromClubName": { "type": "string" },
+        "toClubId": { "type": "string" },
+        "toClubName": { "type": "string" },
+        "playerId": { "type": "string" },
+        "playerName": { "type": "string" },
+        "transferAmount": { "type": "integer" },
+        "transferCurrency": { "type": "string", "enum": ["coin", "diamond"] },
+        "titleFa": { "type": "string" },
+        "body": { "type": "string" },
+        "sourceName": { "type": "string" },
+        "sourceUrl": { "type": "string" },
+        "publishedJalali": { "type": "string" },
+        "publishedAtMs": { "type": "integer" },
+        "likesCount": { "type": "integer" },
+        "authorUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["realm", "newsType", "titleFa", "body", "sourceName", "publishedJalali", "publishedAtMs", "likesCount", "authorUid", "createdAt", "updatedAt"]
+    },
+    "NewsComment": {
+      "title": "NewsComment",
+      "description": "User comment on a news article.",
+      "type": "object",
+      "properties": {
+        "newsId": { "type": "string" },
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string" },
+        "body": { "type": "string" },
+        "jalaliDate": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["newsId", "authorUid", "authorName", "body", "jalaliDate", "createdAt"]
+    },
+    "PublicChatMessage": {
+      "title": "PublicChatMessage",
+      "description": "Text-only global public chat message.",
+      "type": "object",
+      "properties": {
+        "realm": { "type": "string" },
+        "senderUid": { "type": "string" },
+        "senderName": { "type": "string" },
+        "body": { "type": "string" },
+        "jalaliDate": { "type": "string" },
+        "iranTime": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["realm", "senderUid", "senderName", "body", "jalaliDate", "iranTime", "createdAt"]
+    },
+    "PrivateThread": {
+      "title": "PrivateThread",
+      "description": "1-on-1 text messaging thread between two managers.",
+      "type": "object",
+      "properties": {
+        "participantUids": { "type": "array" },
+        "participantNames": { "type": "array" },
+        "lastMessage": { "type": "string" },
+        "lastSenderUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participantUids", "participantNames", "lastMessage", "lastSenderUid", "createdAt", "updatedAt"]
+    },
+    "PrivateMessage": {
+      "title": "PrivateMessage",
+      "description": "1-on-1 text message inside a private thread.",
+      "type": "object",
+      "properties": {
+        "threadId": { "type": "string" },
+        "participantUids": { "type": "array" },
+        "senderUid": { "type": "string" },
+        "senderName": { "type": "string" },
+        "body": { "type": "string" },
+        "jalaliDate": { "type": "string" },
+        "iranTime": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["threadId", "participantUids", "senderUid", "senderName", "body", "jalaliDate", "iranTime", "createdAt"]
+    },
+    "SocialRelation": {
+      "title": "SocialRelation",
+      "description": "Friend, follow, or block relation between users.",
+      "type": "object",
+      "properties": {
+        "participantUids": { "type": "array" },
+        "actorUid": { "type": "string" },
+        "targetUid": { "type": "string" },
+        "targetName": { "type": "string" },
+        "relationType": { "type": "string", "enum": ["friend_request", "friend", "rejected", "follow", "block"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participantUids", "actorUid", "targetUid", "targetName", "relationType", "createdAt", "updatedAt"]
+    },
+    "AbuseReport": {
+      "title": "AbuseReport",
+      "description": "User moderation abuse report.",
+      "type": "object",
+      "properties": {
+        "reporterUid": { "type": "string" },
+        "reportedUid": { "type": "string" },
+        "reason": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "reviewed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reporterUid", "reportedUid", "reason", "status", "createdAt"]
+    },
+    "CoachingOffer": {
+      "title": "CoachingOffer",
+      "description": "Coaching offer from a club owner to a free manager.",
+      "type": "object",
+      "properties": {
+        "participantUids": { "type": "array" },
+        "clubId": { "type": "string" },
+        "clubNameFa": { "type": "string" },
+        "fromOwnerUid": { "type": "string" },
+        "targetUserId": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "rejected"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participantUids", "clubId", "clubNameFa", "fromOwnerUid", "targetUserId", "status", "createdAt", "updatedAt"]
+    },
+    "EconomyConfig": {
+      "title": "EconomyConfig",
+      "description": "Server-configurable game tariffs and rewards.",
+      "type": "object",
+      "properties": {
+        "realm": { "type": "string" },
+        "trainingCost": { "type": "integer" },
+        "energyDrinkCost": { "type": "integer" },
+        "coachHireCost": { "type": "integer" },
+        "assistantHireCost": { "type": "integer" },
+        "stadiumUpgradeBase": { "type": "integer" },
+        "facilityUpgradeBase": { "type": "integer" },
+        "academyUpgradeBase": { "type": "integer" },
+        "contract1y": { "type": "integer" },
+        "contract2y": { "type": "integer" },
+        "contract3y": { "type": "integer" },
+        "contract4y": { "type": "integer" },
+        "contract5y": { "type": "integer" },
+        "winReward": { "type": "integer" },
+        "drawReward": { "type": "integer" },
+        "leagueChampionReward": { "type": "integer" },
+        "knockoutChampionReward": { "type": "integer" },
+        "friendlyCostMin": { "type": "integer" },
+        "friendlyCostMax": { "type": "integer" },
+        "friendlyWinReward": { "type": "integer" },
+        "dailyFreePackTokens": { "type": "integer" },
+        "earlyLoanRecallFeePct": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["realm", "trainingCost", "energyDrinkCost", "coachHireCost", "assistantHireCost", "stadiumUpgradeBase", "facilityUpgradeBase", "academyUpgradeBase", "contract1y", "contract2y", "contract3y", "contract4y", "contract5y", "winReward", "drawReward", "leagueChampionReward", "knockoutChampionReward", "friendlyCostMin", "friendlyCostMax", "friendlyWinReward", "dailyFreePackTokens", "earlyLoanRecallFeePct", "updatedAt"]
+    },
+    "PublicIdReservation": {
+      "title": "PublicIdReservation",
+      "description": "Permanent unique CL-XXXXXX public manager ID reservation.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "publicId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "publicId", "createdAt"]
+    },
+    "UsernameReservation": {
+      "title": "UsernameReservation",
+      "description": "Unique canonical Persian username reservation.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "normalizedKey": { "type": "string" },
+        "displayName": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "normalizedKey", "displayName", "updatedAt"]
+    },
+    "MatchPayout": {
+      "title": "MatchPayout",
+      "description": "Idempotency record for per-match FC Coin payouts.",
+      "type": "object",
+      "properties": {
+        "matchId": { "type": "string" },
+        "uid": { "type": "string" },
+        "leagueCode": { "type": "string" },
+        "coinsPaid": { "type": "integer" },
+        "diamondsPaid": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["matchId", "uid", "leagueCode", "coinsPaid", "diamondsPaid", "createdAt"]
+    },
+    "SeasonAward": {
+      "title": "SeasonAward",
+      "description": "Idempotency record for end-of-season rank and golden boot/assist rewards.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "seasonNumber": { "type": "integer" },
+        "leagueCode": { "type": "string" },
+        "awardRole": { "type": "string", "enum": ["champion", "runner_up", "third", "top_scorer", "top_assist"] },
+        "coinsPaid": { "type": "integer" },
+        "diamondsPaid": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "seasonNumber", "leagueCode", "awardRole", "coinsPaid", "diamondsPaid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated manager private account and wallet."
+    },
+    "/users/{uid}/login_history/{entryId}": {
+      "schema": { "$ref": "#/entities/UserLoginHistory" },
+      "description": "User login history entries."
+    },
+    "/users/{uid}/ledger/{entryId}": {
+      "schema": { "$ref": "#/entities/LedgerEntry" },
+      "description": "User FC Token financial ledger entries."
+    },
+    "/public_ids/{publicId}": {
+      "schema": { "$ref": "#/entities/PublicIdReservation" },
+      "description": "Permanent unique CL-XXXXXX manager ID reservations."
+    },
+    "/usernames/{reservationId}": {
+      "schema": { "$ref": "#/entities/UsernameReservation" },
+      "description": "Unique canonical Persian username reservations."
+    },
+    "/match_payouts/{payoutId}": {
+      "schema": { "$ref": "#/entities/MatchPayout" },
+      "description": "Per-match FC Coin payout idempotency records."
+    },
+    "/season_awards/{awardId}": {
+      "schema": { "$ref": "#/entities/SeasonAward" },
+      "description": "End-of-season award idempotency records."
+    },
+    "/coaches_public/{uid}": {
+      "schema": { "$ref": "#/entities/CoachPublicProfile" },
+      "description": "Non-PII public manager profile and global coach ranking."
+    },
+    "/seasons/{seasonId}": {
+      "schema": { "$ref": "#/entities/Season" },
+      "description": "Game seasons and transfer windows."
+    },
+    "/leagues/{leagueCode}": {
+      "schema": { "$ref": "#/entities/League" },
+      "description": "7 verified football leagues."
+    },
+    "/clubs/{clubId}": {
+      "schema": { "$ref": "#/entities/Club" },
+      "description": "98 verified football clubs."
+    },
+    "/players/{playerId}": {
+      "schema": { "$ref": "#/entities/Player" },
+      "description": "Football players synced from verified sources or marked unverified."
+    },
+    "/coaches/{coachId}": {
+      "schema": { "$ref": "#/entities/Coach" },
+      "description": "Club coaching staff."
+    },
+    "/training_logs/{logId}": {
+      "schema": { "$ref": "#/entities/TrainingLog" },
+      "description": "Player training logs."
+    },
+    "/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/Match" },
+      "description": "Scheduled, 3-minute reveal-locked, and completed matches."
+    },
+    "/transfer_offers/{offerId}": {
+      "schema": { "$ref": "#/entities/TransferOffer" },
+      "description": "Hidden bilateral transfer offers."
+    },
+    "/friendly_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/FriendlyRequest" },
+      "description": "Bilateral friendly match invitations."
+    },
+    "/loans/{loanId}": {
+      "schema": { "$ref": "#/entities/LoanContract" },
+      "description": "Active and completed player loans."
+    },
+    "/transfer_history/{entryId}": {
+      "schema": { "$ref": "#/entities/TransferHistory" },
+      "description": "Player club transfer history."
+    },
+    "/news/{newsId}": {
+      "schema": { "$ref": "#/entities/NewsItem" },
+      "description": "Automated transfer, match, and champion news."
+    },
+    "/news/{newsId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/NewsComment" },
+      "description": "Comments on news items."
+    },
+    "/public_chat/{msgId}": {
+      "schema": { "$ref": "#/entities/PublicChatMessage" },
+      "description": "Global public text chat messages."
+    },
+    "/private_threads/{threadId}": {
+      "schema": { "$ref": "#/entities/PrivateThread" },
+      "description": "1-on-1 private conversation threads."
+    },
+    "/private_threads/{threadId}/messages/{msgId}": {
+      "schema": { "$ref": "#/entities/PrivateMessage" },
+      "description": "Messages inside private 1-on-1 threads."
+    },
+    "/social_relations/{relationId}": {
+      "schema": { "$ref": "#/entities/SocialRelation" },
+      "description": "Friend, follow, and block relations."
+    },
+    "/abuse_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/AbuseReport" },
+      "description": "Submitted abuse reports."
+    },
+    "/coaching_offers/{offerId}": {
+      "schema": { "$ref": "#/entities/CoachingOffer" },
+      "description": "Club coaching offers to free managers."
+    },
+    "/economy_config/{docId}": {
+      "schema": { "$ref": "#/entities/EconomyConfig" },
+      "description": "Configurable economy tariffs."
+    }
+  }
+}

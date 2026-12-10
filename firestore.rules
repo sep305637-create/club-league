@@ -1,0 +1,1235 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (
+          'email' in request.auth.token &&
+          request.auth.token.email == 'sepahian.parham@gmail.com' &&
+          'email_verified' in request.auth.token &&
+          request.auth.token.email_verified == true
+        )
+      );
+    }
+
+    function callerUserExists() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function callerUser() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isNotBanned() {
+      return !callerUserExists() || callerUser().get('banned', false) == false;
+    }
+
+    // ==================== VALIDATION HELPERS ====================
+
+    function isValidAvatarUrl(url) {
+      return url is string &&
+             url.size() >= 10 &&
+             url.size() <= 32768 &&
+             url.matches('^(https://|data:image/jpeg;base64,).+$');
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+               'uid', 'displayName', 'activeDeviceId', 'role', 'temporarilyDisabled',
+               'fcTokenBalance', 'chatMutedUntilMs', 'lastDailyPackAtMs',
+               'careerMatches', 'careerWins', 'careerDraws', 'careerLosses',
+               'careerTitles', 'globalRankScore', 'tutorialCompleted', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'uid', 'displayName', 'normalizedUsername', 'publicId', 'needsPersianName',
+               'joinedJalali', 'privateEmail', 'privacyShowClubStats', 'privacyAllowFriendRequests',
+               'avatarUrl', 'activeDeviceId', 'activeDeviceLabel',
+               'role', 'temporarilyDisabled', 'banned', 'bannedReason',
+               'fcTokenBalance', 'diamondBalance', 'chatMutedUntilMs',
+               'lastDailyPackAtMs', 'careerMatches', 'careerWins', 'careerDraws',
+               'careerLosses', 'careerTitles', 'globalRankScore', 'clubId', 'clubNameFa',
+               'leagueCode', 'tutorialCompleted', 'createdAt', 'updatedAt'
+             ]) &&
+             data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 60 &&
+             (!('normalizedUsername' in data) || (data.normalizedUsername is string && data.normalizedUsername.size() <= 60)) &&
+             (!('publicId' in data) || (data.publicId is string && data.publicId.matches('^CL-[0-9]{6}$'))) &&
+             (!('needsPersianName' in data) || data.needsPersianName is bool) &&
+             (!('joinedJalali' in data) || (data.joinedJalali is string && data.joinedJalali.size() <= 24)) &&
+             (!('privateEmail' in data) || (data.privateEmail is string && data.privateEmail.size() <= 160)) &&
+             (!('privacyShowClubStats' in data) || data.privacyShowClubStats is bool) &&
+             (!('privacyAllowFriendRequests' in data) || data.privacyAllowFriendRequests is bool) &&
+             (!('avatarUrl' in data) || isValidAvatarUrl(data.avatarUrl)) &&
+             data.activeDeviceId is string && data.activeDeviceId.size() >= 4 && data.activeDeviceId.size() <= 128 &&
+             (!('activeDeviceLabel' in data) || (data.activeDeviceLabel is string && data.activeDeviceLabel.size() <= 160)) &&
+             data.role in ['manager', 'admin'] &&
+             data.temporarilyDisabled is bool &&
+             (!('banned' in data) || data.banned is bool) &&
+             (!('bannedReason' in data) || (data.bannedReason is string && data.bannedReason.size() <= 300)) &&
+             data.fcTokenBalance is int && data.fcTokenBalance >= 0 &&
+             (!('diamondBalance' in data) || (data.diamondBalance is int && data.diamondBalance >= 0)) &&
+             data.chatMutedUntilMs is int && data.chatMutedUntilMs >= 0 &&
+             data.lastDailyPackAtMs is int && data.lastDailyPackAtMs >= 0 &&
+             data.careerMatches is int && data.careerMatches >= 0 &&
+             data.careerWins is int && data.careerWins >= 0 &&
+             data.careerDraws is int && data.careerDraws >= 0 &&
+             data.careerLosses is int && data.careerLosses >= 0 &&
+             data.careerTitles is int && data.careerTitles >= 0 &&
+             data.globalRankScore is int && data.globalRankScore >= 0 &&
+             (!('clubId' in data) || (data.clubId is string && data.clubId.size() <= 64)) &&
+             (!('clubNameFa' in data) || (data.clubNameFa is string && data.clubNameFa.size() <= 80)) &&
+             (!('leagueCode' in data) || (data.leagueCode is string && data.leagueCode.size() <= 40)) &&
+             data.tutorialCompleted is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCoachPublic(data) {
+      return data.keys().hasAll([
+               'realm', 'uid', 'displayName', 'careerMatches', 'careerWins',
+               'careerDraws', 'careerLosses', 'careerTitles', 'globalRankScore',
+               'lookingForClub', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'realm', 'uid', 'displayName', 'normalizedUsername', 'publicId', 'joinedJalali',
+               'privacyShowClubStats', 'privacyAllowFriendRequests', 'avatarUrl',
+               'clubId', 'clubNameFa', 'leagueCode', 'careerMatches', 'careerWins', 'careerDraws',
+               'careerLosses', 'careerTitles', 'globalRankScore', 'lookingForClub', 'banned', 'updatedAt'
+             ]) &&
+             data.realm == 'fcm_global' &&
+             data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 60 &&
+             (!('normalizedUsername' in data) || (data.normalizedUsername is string && data.normalizedUsername.size() <= 60)) &&
+             (!('publicId' in data) || (data.publicId is string && (data.publicId == '' || data.publicId.matches('^CL-[0-9]{6}$')))) &&
+             (!('joinedJalali' in data) || (data.joinedJalali is string && data.joinedJalali.size() <= 24)) &&
+             (!('privacyShowClubStats' in data) || data.privacyShowClubStats is bool) &&
+             (!('privacyAllowFriendRequests' in data) || data.privacyAllowFriendRequests is bool) &&
+             (!('avatarUrl' in data) || isValidAvatarUrl(data.avatarUrl)) &&
+             (!('clubId' in data) || (data.clubId is string && data.clubId.size() <= 64)) &&
+             (!('clubNameFa' in data) || (data.clubNameFa is string && data.clubNameFa.size() <= 80)) &&
+             (!('leagueCode' in data) || (data.leagueCode is string && data.leagueCode.size() <= 40)) &&
+             data.careerMatches is int && data.careerMatches >= 0 &&
+             data.careerWins is int && data.careerWins >= 0 &&
+             data.careerDraws is int && data.careerDraws >= 0 &&
+             data.careerLosses is int && data.careerLosses >= 0 &&
+             data.careerTitles is int && data.careerTitles >= 0 &&
+             data.globalRankScore is int && data.globalRankScore >= 0 &&
+             data.lookingForClub is bool &&
+             (!('banned' in data) || data.banned is bool) &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSeason(data) {
+      return data.keys().hasAll(['realm', 'seasonNumber', 'status', 'transferWindow', 'startedAtMs', 'updatedAt']) &&
+             data.keys().hasOnly(['realm', 'seasonNumber', 'status', 'transferWindow', 'startedAtMs', 'updatedAt']) &&
+             data.realm == 'fcm_global' &&
+             data.seasonNumber is int && data.seasonNumber >= 1 &&
+             data.status in ['upcoming', 'active', 'archived'] &&
+             data.transferWindow in ['opening', 'closed_1', 'midseason', 'closed_2'] &&
+             data.startedAtMs is int && data.startedAtMs >= 0 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLeague(data) {
+      return data.keys().hasAll([
+               'realm', 'code', 'nameFa', 'nameOriginal', 'countryFa', 'qualityTier',
+               'capacity', 'minActiveUsers', 'active', 'realUsersCount', 'lastCheckedAtMs', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'realm', 'code', 'nameFa', 'nameOriginal', 'countryFa', 'qualityTier',
+               'capacity', 'minActiveUsers', 'active', 'realUsersCount', 'lastCheckedAtMs',
+               'seasonFinished', 'drawStartedAtMs', 'drawRevealAtMs', 'currentSeasonNumber', 'updatedAt'
+             ]) &&
+             data.realm == 'fcm_global' &&
+             data.code is string && data.code.size() >= 2 && data.code.size() <= 40 &&
+             data.nameFa is string && data.nameFa.size() >= 2 && data.nameFa.size() <= 80 &&
+             data.nameOriginal is string && data.nameOriginal.size() >= 2 && data.nameOriginal.size() <= 80 &&
+             data.countryFa is string && data.countryFa.size() >= 2 && data.countryFa.size() <= 50 &&
+             (data.qualityTier is int || data.qualityTier is float) &&
+             data.capacity is int && data.capacity == 14 &&
+             data.minActiveUsers is int && data.minActiveUsers == 11 &&
+             data.active is bool &&
+             data.realUsersCount is int && data.realUsersCount >= 0 && data.realUsersCount <= 14 &&
+             data.lastCheckedAtMs is int && data.lastCheckedAtMs >= 0 &&
+             (!('seasonFinished' in data) || data.seasonFinished is bool) &&
+             (!('drawStartedAtMs' in data) || (data.drawStartedAtMs is int && data.drawStartedAtMs >= 0)) &&
+             (!('drawRevealAtMs' in data) || (data.drawRevealAtMs is int && data.drawRevealAtMs >= 0)) &&
+             (!('currentSeasonNumber' in data) || (data.currentSeasonNumber is int && data.currentSeasonNumber >= 1)) &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTactic(t) {
+      return t in [
+        'attacking', 'defensive', 'balanced', 'counter_attack', 'high_press',
+        'possession', 'front_press', 'wing_play', 'through_middle',
+        'compact_defense', 'short_passing', 'long_balls', 'crosses'
+      ];
+    }
+
+    function isValidStrategy(s) {
+      return s in ['ultra_defensive', 'defensive', 'balanced', 'attacking', 'ultra_attacking'];
+    }
+
+    function isValidNumRating(v) {
+      return (v is int || v is float) && v >= 1 && v <= 99;
+    }
+
+    function isValidClub(data) {
+      return data.keys().hasOnly([
+               'realm', 'leagueCode', 'nameFa', 'nameOriginal', 'shortCode', 'membershipVerified',
+               'verificationNote', 'ownerUid', 'ownerName', 'stadiumName', 'stadiumLevel',
+               'stadiumCapacity', 'facilityLevel', 'academyLevel', 'fansCount', 'fansMood',
+               'winStreak', 'lossStreak', 'played', 'wins', 'draws', 'losses', 'gf', 'ga', 'pts',
+               'trophiesCount', 'honorsSummary', 'defaultFormation', 'defaultTactic', 'defaultStrategy',
+               'trainingClubLevel', 'activeCoachId', 'ownedCoachIds', 'seasonSalariesPaidAtMs',
+               'defaultLineupIds', 'defaultBenchIds', 'defaultPenaltyTakerId', 'defaultFreeKickTakerId',
+               'updatedAt'
+             ]) &&
+             data.realm == 'fcm_global' &&
+             data.leagueCode is string && data.leagueCode.size() >= 2 && data.leagueCode.size() <= 40 &&
+             data.nameFa is string && data.nameFa.size() >= 2 && data.nameFa.size() <= 80 &&
+             data.nameOriginal is string && data.nameOriginal.size() >= 2 && data.nameOriginal.size() <= 80 &&
+             data.shortCode is string && data.shortCode.size() >= 2 && data.shortCode.size() <= 8 &&
+             data.membershipVerified is bool &&
+             (!('verificationNote' in data) || (data.verificationNote is string && data.verificationNote.size() <= 160)) &&
+             data.ownerUid is string && data.ownerUid.size() <= 128 &&
+             data.ownerName is string && data.ownerName.size() <= 60 &&
+             data.stadiumName is string && data.stadiumName.size() >= 2 && data.stadiumName.size() <= 80 &&
+             data.stadiumLevel is int && data.stadiumLevel >= 1 && data.stadiumLevel <= 10 &&
+             data.stadiumCapacity is int && data.stadiumCapacity >= 5000 &&
+             data.facilityLevel is int && data.facilityLevel >= 1 && data.facilityLevel <= 10 &&
+             data.academyLevel is int && data.academyLevel >= 1 && data.academyLevel <= 10 &&
+             data.fansCount is int && data.fansCount >= 0 &&
+             data.fansMood is int && data.fansMood >= 0 && data.fansMood <= 100 &&
+             data.winStreak is int && data.winStreak >= 0 &&
+             data.lossStreak is int && data.lossStreak >= 0 &&
+             data.played is int && data.played >= 0 &&
+             data.wins is int && data.wins >= 0 &&
+             data.draws is int && data.draws >= 0 &&
+             data.losses is int && data.losses >= 0 &&
+             data.gf is int && data.gf >= 0 &&
+             data.ga is int && data.ga >= 0 &&
+             data.pts is int && data.pts >= 0 &&
+             (!('trophiesCount' in data) || (data.trophiesCount is int && data.trophiesCount >= 0)) &&
+             (!('honorsSummary' in data) || (data.honorsSummary is string && data.honorsSummary.size() <= 500)) &&
+             (!('defaultFormation' in data) || (data.defaultFormation is string && data.defaultFormation.size() <= 16)) &&
+             (!('defaultTactic' in data) || isValidTactic(data.defaultTactic)) &&
+             (!('defaultStrategy' in data) || isValidStrategy(data.defaultStrategy)) &&
+             (!('trainingClubLevel' in data) || (data.trainingClubLevel is int && data.trainingClubLevel >= 1 && data.trainingClubLevel <= 5)) &&
+             (!('activeCoachId' in data) || (data.activeCoachId is string && data.activeCoachId.size() <= 64)) &&
+             (!('ownedCoachIds' in data) || (data.ownedCoachIds is list && data.ownedCoachIds.size() <= 12)) &&
+             (!('seasonSalariesPaidAtMs' in data) || (data.seasonSalariesPaidAtMs is int && data.seasonSalariesPaidAtMs >= 0)) &&
+             (!('defaultLineupIds' in data) || (data.defaultLineupIds is list && data.defaultLineupIds.size() <= 11 && (data.defaultLineupIds.size() == 0 || data.defaultLineupIds[0] is string))) &&
+             (!('defaultBenchIds' in data) || (data.defaultBenchIds is list && data.defaultBenchIds.size() <= 12 && (data.defaultBenchIds.size() == 0 || data.defaultBenchIds[0] is string))) &&
+             (!('defaultPenaltyTakerId' in data) || (data.defaultPenaltyTakerId is string && data.defaultPenaltyTakerId.size() <= 128)) &&
+             (!('defaultFreeKickTakerId' in data) || (data.defaultFreeKickTakerId is string && data.defaultFreeKickTakerId.size() <= 128)) &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPlayer(data) {
+      return data.keys().hasAll([
+               'realm', 'clubId', 'nameFa', 'nameOriginal', 'age', 'nationalityFa',
+               'primaryPosition', 'ovr', 'pace', 'shooting', 'passing', 'defending',
+               'physical', 'dribbling', 'goalkeeping', 'verificationStatus', 'injuryStatus',
+               'injuryMatchesRemaining', 'energy', 'trainingGrowthUsed', 'trainingGrowthCap',
+               'contractYears', 'contractExpiresAtMs', 'freeAgent', 'retired', 'onTransferList',
+               'marketValueMin', 'marketValueMax', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'realm', 'clubId', 'clubNameFa', 'leagueCode', 'nameFa', 'nameOriginal',
+               'age', 'nationalityFa', 'primaryPosition', 'detailedPosition', 'preferredFootFa', 'shirtNumber',
+               'ovr', 'ovrExact', 'pace', 'shooting', 'passing', 'defending', 'physical',
+               'dribbling', 'goalkeeping', 'paceExact', 'shootingExact', 'passingExact',
+               'defendingExact', 'physicalExact', 'dribblingExact', 'goalkeepingExact',
+               'ballControl', 'stamina', 'tackling', 'positioning', 'reactions',
+               'talentRating', 'potentialOvr', 'diamondPrice', 'salaryTokens', 'seasonProgressApplied',
+               'popularityScore', 'goalsCount', 'assistsCount',
+               'verificationStatus', 'injuryStatus', 'injuryMatchesRemaining', 'energy',
+               'trainingGrowthUsed', 'trainingGrowthCap', 'contractYears', 'contractExpiresAtMs',
+               'freeAgent', 'createdByAdmin', 'retired', 'onTransferList', 'listedPrice', 'listedCurrencyType', 'listedDiamondPrice',
+               'marketValueMin', 'marketValueMax', 'resaleLockedWindow', 'updatedAt'
+             ]) &&
+             data.realm == 'fcm_global' &&
+             data.clubId is string && data.clubId.size() <= 64 &&
+             data.nameFa is string && data.nameFa.size() >= 2 && data.nameFa.size() <= 100 &&
+             data.nameOriginal is string && data.nameOriginal.size() >= 2 && data.nameOriginal.size() <= 100 &&
+             data.age is int && data.age >= 17 && data.age <= 45 &&
+             data.nationalityFa is string && data.nationalityFa.size() >= 1 && data.nationalityFa.size() <= 60 &&
+             data.primaryPosition in ['GK', 'DF', 'MF', 'FW'] &&
+             (!('preferredFootFa' in data) || data.preferredFootFa in ['راست', 'چپ', 'هر دو']) &&
+             data.ovr is int && data.ovr >= 1 && data.ovr <= 99 &&
+             data.pace is int && data.shooting is int && data.passing is int &&
+             data.defending is int && data.physical is int && data.dribbling is int &&
+             data.goalkeeping is int &&
+             data.verificationStatus in ['verified', 'unverified'] &&
+             data.injuryStatus in ['healthy', 'minor', 'moderate', 'severe', 'season_ending'] &&
+             data.injuryMatchesRemaining is int && data.injuryMatchesRemaining >= 0 &&
+             data.energy is int && data.energy >= 0 && data.energy <= 100 &&
+             data.trainingGrowthUsed is int && data.trainingGrowthUsed >= 0 &&
+             data.trainingGrowthCap is int && data.trainingGrowthCap >= 1 &&
+             data.contractYears is int && data.contractYears >= 0 && data.contractYears <= 5 &&
+             data.contractExpiresAtMs is int && data.contractExpiresAtMs >= 0 &&
+             data.freeAgent is bool &&
+             (!('createdByAdmin' in data) || data.createdByAdmin is bool) &&
+             data.retired is bool &&
+             data.onTransferList is bool &&
+             data.marketValueMin is int && data.marketValueMin >= 0 &&
+             data.marketValueMax is int && data.marketValueMax >= data.marketValueMin &&
+             (!('listedPrice' in data) || (data.listedPrice is int && data.listedPrice >= 0)) &&
+             (!('listedCurrencyType' in data) || data.listedCurrencyType in ['coin', 'diamond']) &&
+             (!('listedDiamondPrice' in data) || (data.listedDiamondPrice is int && data.listedDiamondPrice >= 0 && data.listedDiamondPrice <= 500)) &&
+             (!data.onTransferList || (
+               (('listedCurrencyType' in data) && data.listedCurrencyType == 'diamond' && ('listedDiamondPrice' in data) && data.listedDiamondPrice is int && data.listedDiamondPrice > 0) ||
+               (('listedPrice' in data) && data.listedPrice is int && data.listedPrice > 0)
+             )) &&
+             (!('diamondPrice' in data) || (data.diamondPrice is int && data.diamondPrice >= 0)) &&
+             (!('ovrExact' in data) || isValidNumRating(data.ovrExact)) &&
+             (
+               (data.freeAgent == true && data.clubId == '' &&
+                (!('shirtNumber' in data) || (data.shirtNumber is int && data.shirtNumber == 0))) ||
+               (data.freeAgent == false && data.clubId != '' &&
+                ('shirtNumber' in data) && data.shirtNumber is int &&
+                data.shirtNumber >= 1 && data.shirtNumber <= 99)
+             ) &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCoach(data) {
+      return data.keys().hasAll(['ownerUid', 'clubId', 'nameFa', 'nationalityType', 'qualityTier', 'assistant', 'active', 'createdAt']) &&
+             data.keys().hasOnly([
+               'ownerUid', 'clubId', 'nameFa', 'nationalityType', 'qualityTier', 'assistant', 'active',
+               'catalogCoachId', 'ovr', 'specialty', 'priceCoin', 'priceDiamond', 'createdAt'
+             ]) &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             data.clubId is string && data.clubId.size() >= 1 && data.clubId.size() <= 64 &&
+             data.nameFa is string && data.nameFa.size() >= 2 && data.nameFa.size() <= 80 &&
+             data.nationalityType in ['iranian', 'foreign'] &&
+             data.qualityTier in ['low', 'basic', 'standard', 'high', 'elite'] &&
+             data.assistant is bool &&
+             data.active is bool &&
+             (!('catalogCoachId' in data) || (data.catalogCoachId is string && data.catalogCoachId.size() <= 64)) &&
+             (!('ovr' in data) || (data.ovr is int && data.ovr >= 40 && data.ovr <= 99)) &&
+             (!('specialty' in data) || (data.specialty is string && data.specialty.size() <= 40)) &&
+             (!('priceCoin' in data) || (data.priceCoin is int && data.priceCoin >= 0)) &&
+             (!('priceDiamond' in data) || (data.priceDiamond is int && data.priceDiamond >= 0)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidMatch(data) {
+      return data.keys().hasOnly([
+               'realm', 'seasonNumber', 'leagueCode', 'matchType', 'cupStage', 'roundNumber',
+               'homeClubId', 'awayClubId', 'homeClubName', 'awayClubName',
+               'homeOwnerUid', 'awayOwnerUid', 'scheduledAtMs', 'kickoffJalali',
+               'kickoffIrst', 'status', 'computedAtMs', 'revealAtMs',
+               'homeScore', 'awayScore', 'penaltyHomeScore', 'penaltyAwayScore',
+               'homeFormation', 'homeTactic', 'homeStrategy',
+               'awayFormation', 'awayTactic', 'awayStrategy', 'homeLineupIds', 'awayLineupIds',
+               'homeBenchIds', 'awayBenchIds', 'homePenaltyTakerId', 'homeFreeKickTakerId',
+               'awayPenaltyTakerId', 'awayFreeKickTakerId',
+               'scorerPlayerIds', 'assistPlayerIds', 'scorerNames', 'assistNames',
+               'reportSummary', 'updatedAt'
+             ]) &&
+             data.realm == 'fcm_global' &&
+             data.seasonNumber is int && data.seasonNumber >= 1 &&
+             (!('leagueCode' in data) || data.leagueCode is string) &&
+             data.matchType in ['league', 'knockout', 'friendly'] &&
+             (!('cupStage' in data) || data.cupStage in ['swiss', 'qf', 'sf', 'final']) &&
+             data.roundNumber is int && data.roundNumber >= 1 &&
+             data.homeClubId is string && data.homeClubId.size() >= 1 &&
+             data.awayClubId is string && data.awayClubId.size() >= 1 &&
+             data.homeClubName is string && data.awayClubName is string &&
+             data.homeOwnerUid is string && data.awayOwnerUid is string &&
+             data.scheduledAtMs is int && data.scheduledAtMs >= 0 &&
+             data.kickoffJalali is string && data.kickoffIrst is string &&
+             data.status in ['scheduled', 'in_progress', 'completed'] &&
+             (!('computedAtMs' in data) || data.computedAtMs is int) &&
+             (!('revealAtMs' in data) || data.revealAtMs is int) &&
+             (!('homeScore' in data) || (data.homeScore is int && data.homeScore >= 0 && data.homeScore <= 30)) &&
+             (!('awayScore' in data) || (data.awayScore is int && data.awayScore >= 0 && data.awayScore <= 30)) &&
+             (!('penaltyHomeScore' in data) || (data.penaltyHomeScore is int && data.penaltyHomeScore >= 0 && data.penaltyHomeScore <= 30)) &&
+             (!('penaltyAwayScore' in data) || (data.penaltyAwayScore is int && data.penaltyAwayScore >= 0 && data.penaltyAwayScore <= 30)) &&
+             (!('homeFormation' in data) || data.homeFormation is string) &&
+             (!('awayFormation' in data) || data.awayFormation is string) &&
+             (!('homeTactic' in data) || isValidTactic(data.homeTactic)) &&
+             (!('awayTactic' in data) || isValidTactic(data.awayTactic)) &&
+             (!('homeStrategy' in data) || isValidStrategy(data.homeStrategy)) &&
+             (!('awayStrategy' in data) || isValidStrategy(data.awayStrategy)) &&
+             (!('homeLineupIds' in data) || (data.homeLineupIds is list && data.homeLineupIds.size() <= 11)) &&
+             (!('awayLineupIds' in data) || (data.awayLineupIds is list && data.awayLineupIds.size() <= 11)) &&
+             (!('homeBenchIds' in data) || (data.homeBenchIds is list && data.homeBenchIds.size() <= 12)) &&
+             (!('awayBenchIds' in data) || (data.awayBenchIds is list && data.awayBenchIds.size() <= 12)) &&
+             (!('reportSummary' in data) || (data.reportSummary is string && data.reportSummary.size() <= 3000)) &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAppStatus(data) {
+      return data.keys().hasAll([
+               'maintenanceEnabled', 'minRequiredVersionCode', 'messageFa', 'updatedByUid', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'maintenanceEnabled', 'minRequiredVersionCode', 'messageFa', 'updateUrl', 'updatedByUid', 'updatedAt'
+             ]) &&
+             data.maintenanceEnabled is bool &&
+             data.minRequiredVersionCode is int && data.minRequiredVersionCode >= 1 &&
+             data.messageFa is string && data.messageFa.size() <= 500 &&
+             (!('updateUrl' in data) || (data.updateUrl is string && data.updateUrl.size() <= 300)) &&
+             data.updatedByUid is string && data.updatedByUid.size() <= 128 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTransferOffer(data) {
+      return data.keys().hasAll([
+               'participantUids', 'buyerClubId', 'buyerClubName', 'buyerOwnerUid',
+               'sellerClubId', 'sellerClubName', 'sellerOwnerUid', 'playerId', 'playerName',
+               'offerType', 'offeredAmount', 'buyerFeePaid', 'sellerFeePaid',
+               'windowCode', 'status', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'participantUids', 'buyerClubId', 'buyerClubName', 'buyerOwnerUid',
+               'sellerClubId', 'sellerClubName', 'sellerOwnerUid', 'playerId', 'playerName',
+               'swapPlayerId', 'swapPlayerName', 'offerType', 'offeredAmount',
+               'currencyType', 'diamondAmount',
+               'buyerFeePaid', 'sellerFeePaid', 'loanDurationDays', 'loanBuyoutAmount',
+               'windowCode', 'status', 'buyerNotifiedAck', 'createdAt', 'updatedAt'
+             ]) &&
+             data.participantUids is list && data.participantUids.size() == 2 &&
+             data.participantUids[0] is string && data.participantUids[1] is string &&
+             data.buyerClubId is string && data.buyerClubId.size() <= 64 &&
+             data.buyerClubName is string && data.buyerClubName.size() <= 80 &&
+             data.buyerOwnerUid is string && data.buyerOwnerUid.size() <= 128 &&
+             data.sellerClubId is string && data.sellerClubId.size() <= 64 &&
+             data.sellerClubName is string && data.sellerClubName.size() <= 80 &&
+             data.sellerOwnerUid is string && data.sellerOwnerUid.size() <= 128 &&
+             data.playerId is string && data.playerId.size() <= 128 &&
+             data.playerName is string && data.playerName.size() <= 100 &&
+             (!('swapPlayerId' in data) || (data.swapPlayerId is string && data.swapPlayerId.size() <= 128)) &&
+             (!('swapPlayerName' in data) || (data.swapPlayerName is string && data.swapPlayerName.size() <= 100)) &&
+             data.offerType in ['buy', 'swap', 'free_transfer', 'loan'] &&
+             data.offeredAmount is int && data.offeredAmount >= 0 &&
+             (!('currencyType' in data) || data.currencyType in ['coin', 'diamond']) &&
+             (!('diamondAmount' in data) || (data.diamondAmount is int && data.diamondAmount >= 0)) &&
+             data.buyerFeePaid is int && data.buyerFeePaid >= 0 &&
+             data.sellerFeePaid is int && data.sellerFeePaid >= 0 &&
+             (!('loanDurationDays' in data) || (data.loanDurationDays is int && data.loanDurationDays >= 1)) &&
+             (!('loanBuyoutAmount' in data) || (data.loanBuyoutAmount is int && data.loanBuyoutAmount >= 0)) &&
+             data.windowCode is string && data.windowCode.size() <= 20 &&
+             data.status in ['pending', 'accepted', 'rejected', 'cancelled'] &&
+             (!('buyerNotifiedAck' in data) || data.buyerNotifiedAck is bool) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFriendlyRequest(data) {
+      return data.keys().hasAll([
+               'participantUids', 'fromClubId', 'fromClubName', 'fromOwnerUid', 'fromOwnerName',
+               'toClubId', 'toClubName', 'toOwnerUid', 'toOwnerName',
+               'offeredFee', 'status', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'participantUids', 'fromClubId', 'fromClubName', 'fromOwnerUid', 'fromOwnerName',
+               'toClubId', 'toClubName', 'toOwnerUid', 'toOwnerName',
+               'offeredFee', 'status', 'matchId', 'createdAt', 'updatedAt'
+             ]) &&
+             data.participantUids is list && data.participantUids.size() == 2 &&
+             data.participantUids[0] is string && data.participantUids[1] is string &&
+             data.fromClubId is string && data.fromClubId.size() >= 1 && data.fromClubId.size() <= 64 &&
+             data.fromClubName is string && data.fromClubName.size() <= 80 &&
+             data.fromOwnerUid is string && data.fromOwnerUid.size() <= 128 &&
+             data.fromOwnerName is string && data.fromOwnerName.size() <= 60 &&
+             data.toClubId is string && data.toClubId.size() >= 1 && data.toClubId.size() <= 64 &&
+             data.toClubName is string && data.toClubName.size() <= 80 &&
+             data.toOwnerUid is string && data.toOwnerUid.size() <= 128 &&
+             data.toOwnerName is string && data.toOwnerName.size() <= 60 &&
+             data.offeredFee is int && data.offeredFee >= 0 && data.offeredFee <= 50000 &&
+             data.status in ['pending', 'accepted', 'rejected', 'cancelled'] &&
+             (!('matchId' in data) || (data.matchId is string && data.matchId.size() <= 128)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLoan(data) {
+      return data.keys().hasAll([
+               'participantUids', 'playerId', 'playerName', 'ownerClubId', 'ownerClubName',
+               'ownerUid', 'borrowerClubId', 'borrowerClubName', 'borrowerUid',
+               'loanFee', 'earlyRecallFeePct', 'endsAtMs', 'status', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'participantUids', 'playerId', 'playerName', 'ownerClubId', 'ownerClubName',
+               'ownerUid', 'borrowerClubId', 'borrowerClubName', 'borrowerUid',
+               'loanFee', 'buyoutAmount', 'earlyRecallFeePct', 'endsAtMs',
+               'status', 'createdAt', 'updatedAt'
+             ]) &&
+             data.participantUids is list && data.participantUids.size() == 2 &&
+             data.participantUids[0] is string && data.participantUids[1] is string &&
+             data.playerId is string && data.playerId.size() <= 128 &&
+             data.playerName is string && data.playerName.size() <= 100 &&
+             data.ownerClubId is string && data.ownerClubId.size() <= 64 &&
+             data.ownerClubName is string && data.ownerClubName.size() <= 80 &&
+             data.ownerUid is string && data.ownerUid.size() <= 128 &&
+             data.borrowerClubId is string && data.borrowerClubId.size() <= 64 &&
+             data.borrowerClubName is string && data.borrowerClubName.size() <= 80 &&
+             data.borrowerUid is string && data.borrowerUid.size() <= 128 &&
+             data.loanFee is int && data.loanFee >= 0 &&
+             (!('buyoutAmount' in data) || (data.buyoutAmount is int && data.buyoutAmount >= 0)) &&
+             data.earlyRecallFeePct is int && data.earlyRecallFeePct >= 0 && data.earlyRecallFeePct <= 100 &&
+             data.endsAtMs is int && data.endsAtMs >= 0 &&
+             data.status in ['active', 'returned', 'recalled', 'bought_out'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidNews(data) {
+      return data.keys().hasAll([
+               'realm', 'newsType', 'titleFa', 'body', 'sourceName',
+               'publishedJalali', 'publishedAtMs', 'likesCount', 'authorUid', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'realm', 'newsType', 'importance', 'eventKey', 'leagueCode', 'clubId',
+               'fromClubId', 'fromClubName', 'toClubId', 'toClubName', 'playerId', 'playerName',
+               'transferAmount', 'transferCurrency',
+               'titleFa', 'body', 'sourceName', 'sourceUrl',
+               'publishedJalali', 'publishedAtMs', 'likesCount', 'authorUid', 'createdAt', 'updatedAt'
+             ]) &&
+             data.realm == 'fcm_global' &&
+             data.newsType in ['club', 'transfer', 'match', 'champion', 'announcement'] &&
+             (!('importance' in data) || data.importance in ['normal', 'important']) &&
+             (!('eventKey' in data) || (data.eventKey is string && data.eventKey.size() <= 160)) &&
+             (!('leagueCode' in data) || (data.leagueCode is string && data.leagueCode.size() <= 40)) &&
+             (!('clubId' in data) || (data.clubId is string && data.clubId.size() <= 64)) &&
+             (!('fromClubId' in data) || (data.fromClubId is string && data.fromClubId.size() <= 64)) &&
+             (!('fromClubName' in data) || (data.fromClubName is string && data.fromClubName.size() <= 80)) &&
+             (!('toClubId' in data) || (data.toClubId is string && data.toClubId.size() <= 64)) &&
+             (!('toClubName' in data) || (data.toClubName is string && data.toClubName.size() <= 80)) &&
+             (!('playerId' in data) || (data.playerId is string && data.playerId.size() <= 128)) &&
+             (!('playerName' in data) || (data.playerName is string && data.playerName.size() <= 100)) &&
+             (!('transferAmount' in data) || (data.transferAmount is int && data.transferAmount >= 0)) &&
+             (!('transferCurrency' in data) || data.transferCurrency in ['coin', 'diamond']) &&
+             data.titleFa is string && data.titleFa.size() >= 2 && data.titleFa.size() <= 200 &&
+             data.body is string && data.body.size() >= 2 && data.body.size() <= 2500 &&
+             data.sourceName is string && data.sourceName.size() <= 100 &&
+             (!('sourceUrl' in data) || (data.sourceUrl is string && data.sourceUrl.size() <= 500)) &&
+             data.publishedJalali is string && data.publishedJalali.size() <= 24 &&
+             data.publishedAtMs is int && data.publishedAtMs >= 0 &&
+             data.likesCount is int && data.likesCount >= 0 &&
+             data.authorUid is string && data.authorUid.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidEconomyConfig(data) {
+      return data.keys().hasAll([
+               'realm', 'trainingCost', 'energyDrinkCost', 'coachHireCost', 'assistantHireCost',
+               'stadiumUpgradeBase', 'facilityUpgradeBase', 'academyUpgradeBase',
+               'contract1y', 'contract2y', 'contract3y', 'contract4y', 'contract5y',
+               'winReward', 'drawReward', 'leagueChampionReward', 'knockoutChampionReward',
+               'friendlyCostMin', 'friendlyCostMax', 'friendlyWinReward',
+               'dailyFreePackTokens', 'earlyLoanRecallFeePct', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'realm', 'trainingCost', 'energyDrinkCost', 'coachHireCost', 'assistantHireCost',
+               'stadiumUpgradeBase', 'facilityUpgradeBase', 'academyUpgradeBase',
+               'contract1y', 'contract2y', 'contract3y', 'contract4y', 'contract5y',
+               'winReward', 'drawReward', 'leagueChampionReward', 'knockoutChampionReward',
+               'friendlyCostMin', 'friendlyCostMax', 'friendlyWinReward',
+               'dailyFreePackTokens', 'earlyLoanRecallFeePct', 'updatedAt'
+             ]) &&
+             data.realm == 'fcm_global' &&
+             data.trainingCost is int && data.trainingCost >= 0 &&
+             data.energyDrinkCost is int && data.energyDrinkCost >= 0 &&
+             data.coachHireCost is int && data.coachHireCost >= 0 &&
+             data.assistantHireCost is int && data.assistantHireCost >= 0 &&
+             data.stadiumUpgradeBase is int && data.stadiumUpgradeBase >= 0 &&
+             data.facilityUpgradeBase is int && data.facilityUpgradeBase >= 0 &&
+             data.academyUpgradeBase is int && data.academyUpgradeBase >= 0 &&
+             data.contract1y is int && data.contract1y >= 0 &&
+             data.contract2y is int && data.contract2y >= 0 &&
+             data.contract3y is int && data.contract3y >= 0 &&
+             data.contract4y is int && data.contract4y >= 0 &&
+             data.contract5y is int && data.contract5y >= 0 &&
+             data.winReward is int && data.winReward >= 0 &&
+             data.drawReward is int && data.drawReward >= 0 &&
+             data.leagueChampionReward is int && data.leagueChampionReward >= 0 &&
+             data.knockoutChampionReward is int && data.knockoutChampionReward >= 0 &&
+             data.friendlyCostMin is int && data.friendlyCostMin >= 0 &&
+             data.friendlyCostMax is int && data.friendlyCostMax >= data.friendlyCostMin &&
+             data.friendlyWinReward is int && data.friendlyWinReward >= 0 &&
+             data.dailyFreePackTokens is int && data.dailyFreePackTokens >= 0 &&
+             data.earlyLoanRecallFeePct is int && data.earlyLoanRecallFeePct >= 0 && data.earlyLoanRecallFeePct <= 100 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // ==================== COLLECTIONS ====================
+
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    match /users/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+
+      // Prevent privilege escalation: self-registration MUST have role == 'manager' and starter balance 10000 (except admin email)
+      allow create: if isSignedIn() &&
+                       isValidId(uid) &&
+                       request.auth.uid == uid &&
+                       incoming().uid == uid &&
+                       isValidUserProfile(incoming()) &&
+                       (!('banned' in incoming()) || incoming().banned == false) &&
+                       !('bannedReason' in incoming()) &&
+                       (
+                         isAdmin() ||
+                         (
+                           incoming().role == 'manager' &&
+                           incoming().fcTokenBalance == 10000 &&
+                           (!('diamondBalance' in incoming()) || incoming().diamondBalance <= 20) &&
+                           incoming().careerMatches == 0 &&
+                           incoming().careerTitles == 0
+                         )
+                       );
+
+      // Action-based update branches
+      allow update: if isSignedIn() && isValidId(uid) && isValidUserProfile(incoming()) && (
+        isAdmin() ||
+        (
+          request.auth.uid == uid &&
+          isNotBanned() &&
+          incoming().uid == uid &&
+          (
+            // One-time migration from legacy pre-game users/{uid} doc to Football Club Manager profile
+            (
+              !('fcTokenBalance' in existing()) &&
+              (!('banned' in incoming()) || incoming().banned == false) &&
+              !('bannedReason' in incoming()) &&
+              incoming().role == 'manager' &&
+              incoming().fcTokenBalance == 10000 &&
+              (!('diamondBalance' in incoming()) || incoming().diamondBalance <= 20) &&
+              incoming().careerMatches == 0 &&
+              incoming().careerTitles == 0
+            ) ||
+            (
+              'fcTokenBalance' in existing() &&
+              incoming().uid == existing().uid &&
+              incoming().role == existing().role &&
+              incoming().createdAt == existing().createdAt &&
+              incoming().chatMutedUntilMs >= existing().chatMutedUntilMs &&
+              (
+                // Action: Single-device session lock / identity / privacy / avatar / disable / tutorial
+                incoming().diff(existing()).affectedKeys().hasOnly([
+                  'displayName', 'normalizedUsername', 'publicId', 'needsPersianName', 'joinedJalali',
+                  'privateEmail', 'privacyShowClubStats', 'privacyAllowFriendRequests',
+                  'avatarUrl', 'activeDeviceId', 'activeDeviceLabel',
+                  'temporarilyDisabled', 'clubId', 'clubNameFa', 'leagueCode',
+                  'tutorialCompleted', 'chatMutedUntilMs', 'updatedAt'
+                ]) ||
+                // Action: Authorized game wallet & career updates (daily free pack, training, upgrades, transfers, match payouts)
+                (
+                  incoming().diff(existing()).affectedKeys().hasOnly([
+                    'fcTokenBalance', 'diamondBalance', 'lastDailyPackAtMs', 'careerMatches', 'careerWins',
+                    'careerDraws', 'careerLosses', 'careerTitles', 'globalRankScore', 'updatedAt'
+                  ]) &&
+                  // Prevent unbounded self-minting in single operation (supports star sales up to 250k+ FC Coin)
+                  incoming().fcTokenBalance <= existing().fcTokenBalance + 1000000 &&
+                  (!('diamondBalance' in incoming()) || incoming().diamondBalance <= (('diamondBalance' in existing()) ? existing().diamondBalance : 0) + 500)
+                )
+              )
+            )
+          )
+        )
+      );
+
+      // No permanent account deletion in v1 (Section 25)
+      allow delete: if false;
+
+      match /login_history/{entryId} {
+        allow get: if isSignedIn() && isValidId(entryId) && (request.auth.uid == uid || isAdmin());
+        allow list: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+        allow create: if isSignedIn() &&
+                         isValidId(entryId) &&
+                         request.auth.uid == uid &&
+                         incoming().keys().hasAll(['uid', 'deviceId', 'deviceLabel', 'status', 'jalaliDate', 'iranTime', 'createdAt']) &&
+                         incoming().keys().hasOnly(['uid', 'deviceId', 'deviceLabel', 'status', 'jalaliDate', 'iranTime', 'createdAt']) &&
+                         incoming().uid == uid &&
+                         incoming().deviceId is string && incoming().deviceId.size() <= 128 &&
+                         incoming().deviceLabel is string && incoming().deviceLabel.size() <= 160 &&
+                         incoming().status is string && incoming().status.size() <= 30 &&
+                         incoming().jalaliDate is string && incoming().jalaliDate.size() <= 24 &&
+                         incoming().iranTime is string && incoming().iranTime.size() <= 16 &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+        allow update, delete: if false;
+      }
+
+      match /ledger/{entryId} {
+        allow get: if isSignedIn() && isValidId(entryId) && (request.auth.uid == uid || isAdmin());
+        allow list: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+        allow create: if isSignedIn() &&
+                         isValidId(entryId) &&
+                         (isAdmin() || (request.auth.uid == uid && isNotBanned())) &&
+                         incoming().keys().hasAll(['uid', 'delta', 'balanceAfter', 'category', 'descriptionFa', 'jalaliDate', 'createdAt']) &&
+                         incoming().keys().hasOnly(['uid', 'delta', 'balanceAfter', 'category', 'descriptionFa', 'jalaliDate', 'currencyType', 'entryType', 'createdAt']) &&
+                         incoming().uid == uid &&
+                         incoming().delta is int &&
+                         incoming().balanceAfter is int && incoming().balanceAfter >= 0 &&
+                         incoming().category is string && incoming().category.size() <= 40 &&
+                         incoming().descriptionFa is string && incoming().descriptionFa.size() <= 200 &&
+                         incoming().jalaliDate is string && incoming().jalaliDate.size() <= 24 &&
+                         (!('currencyType' in incoming()) || incoming().currencyType in ['coin', 'diamond']) &&
+                         (!('entryType' in incoming()) || incoming().entryType in ['income', 'expense']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+        allow update, delete: if false;
+      }
+    }
+
+    match /coaches_public/{uid} {
+      allow get: if isSignedIn() && isValidId(uid);
+      allow list: if isSignedIn() && existing().realm == 'fcm_global';
+      allow create, update: if isSignedIn() &&
+                               isValidId(uid) &&
+                               incoming().uid == uid &&
+                               isValidCoachPublic(incoming()) &&
+                               (
+                                 isAdmin() ||
+                                 (
+                                   request.auth.uid == uid &&
+                                   isNotBanned() &&
+                                   (
+                                     !('banned' in incoming()) ||
+                                     (resource == null && incoming().banned == false) ||
+                                     (resource != null && incoming().banned == existing().get('banned', false))
+                                   )
+                                 )
+                               );
+      allow delete: if false;
+    }
+
+    match /seasons/{seasonId} {
+      allow get: if isSignedIn() && isValidId(seasonId);
+      allow list: if isSignedIn() && existing().realm == 'fcm_global';
+      allow create, update: if isSignedIn() && isValidId(seasonId) && isValidSeason(incoming()) && (isAdmin() || !exists(/databases/$(database)/documents/seasons/$(seasonId)));
+      allow delete: if false;
+    }
+
+    match /leagues/{leagueCode} {
+      allow get: if isSignedIn() && isValidId(leagueCode);
+      allow list: if isSignedIn() && existing().realm == 'fcm_global';
+      allow create: if isSignedIn() && isValidId(leagueCode) && isValidLeague(incoming()) && incoming().code == leagueCode;
+      allow update: if isSignedIn() && isValidId(leagueCode) && isValidLeague(incoming()) && (
+        isAdmin() ||
+        (
+          incoming().code == existing().code &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'active', 'realUsersCount', 'lastCheckedAtMs',
+            'seasonFinished', 'drawStartedAtMs', 'drawRevealAtMs', 'currentSeasonNumber', 'updatedAt'
+          ])
+        )
+      );
+      allow delete: if false;
+    }
+
+    match /clubs/{clubId} {
+      allow get: if isSignedIn() && isValidId(clubId);
+      allow list: if isSignedIn() && existing().realm == 'fcm_global';
+      allow create: if isSignedIn() && isValidId(clubId) && isValidClub(incoming()) && (
+        isAdmin() ||
+        (incoming().ownerUid == '' && incoming().ownerName == '' && incoming().played == 0 && incoming().pts == 0)
+      );
+      allow update: if isSignedIn() && isValidId(clubId) && isValidClub(incoming()) && (
+        isAdmin() ||
+        (
+          isNotBanned() &&
+          clubId != 'l1_rei' &&
+          (
+            (
+              // Action 1: Atomic claim of a free club
+              existing().ownerUid == '' &&
+              incoming().ownerUid == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['ownerUid', 'ownerName', 'updatedAt'])
+            ) ||
+            (
+              // Action 2: Current club owner upgrades stadium/facilities/fans, sets default lineup, or updates standings
+              existing().ownerUid == request.auth.uid &&
+              incoming().ownerUid == existing().ownerUid &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'ownerName', 'stadiumName', 'stadiumLevel', 'stadiumCapacity', 'facilityLevel', 'academyLevel',
+                'trainingClubLevel', 'activeCoachId', 'ownedCoachIds', 'seasonSalariesPaidAtMs',
+                'fansCount', 'fansMood', 'winStreak', 'lossStreak',
+                'played', 'wins', 'draws', 'losses', 'gf', 'ga', 'pts',
+                'trophiesCount', 'honorsSummary', 'defaultFormation', 'defaultTactic', 'defaultStrategy',
+                'defaultLineupIds', 'defaultBenchIds', 'defaultPenaltyTakerId', 'defaultFreeKickTakerId',
+                'updatedAt'
+              ])
+            )
+          )
+        )
+      );
+      allow delete: if false;
+    }
+
+    match /players/{playerId} {
+      allow get: if isSignedIn() && isValidId(playerId);
+      allow list: if isSignedIn() && existing().realm == 'fcm_global';
+      allow create: if isSignedIn() && isValidId(playerId) && isValidPlayer(incoming()) && (
+        isAdmin() ||
+        (
+          isNotBanned() &&
+          (!('createdByAdmin' in incoming()) || incoming().createdByAdmin == false) &&
+          incoming().realm == 'fcm_global' &&
+          incoming().verificationStatus == 'verified' &&
+          incoming().retired == false &&
+          incoming().onTransferList == false &&
+          incoming().trainingGrowthUsed == 0 &&
+          incoming().ovr <= 93 &&
+          incoming().marketValueMax <= 500000 &&
+          (
+            (incoming().clubId != '' && incoming().freeAgent == false) ||
+            (incoming().clubId == '' && incoming().freeAgent == true && incoming().ovr <= 85)
+          )
+        )
+      );
+      allow update: if isSignedIn() && isValidId(playerId) && isValidPlayer(incoming()) && (
+        isAdmin() ||
+        (
+          isNotBanned() &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'clubId', 'clubNameFa', 'leagueCode', 'age', 'detailedPosition', 'shirtNumber',
+            'ovr', 'ovrExact', 'pace', 'shooting', 'passing', 'defending', 'physical',
+            'dribbling', 'goalkeeping', 'paceExact', 'shootingExact', 'passingExact',
+            'defendingExact', 'physicalExact', 'dribblingExact', 'goalkeepingExact',
+            'ballControl', 'stamina', 'tackling', 'positioning', 'reactions',
+            'diamondPrice', 'salaryTokens', 'seasonProgressApplied',
+            'popularityScore', 'goalsCount', 'assistsCount', 'retired',
+            'energy', 'injuryStatus', 'injuryMatchesRemaining', 'trainingGrowthUsed', 'trainingGrowthCap', 'contractYears', 'contractExpiresAtMs', 'freeAgent',
+            'onTransferList', 'listedPrice', 'listedCurrencyType', 'listedDiamondPrice',
+            'marketValueMin', 'marketValueMax', 'resaleLockedWindow', 'updatedAt'
+          ]) &&
+          (
+            (existing().clubId != '' && get(/databases/$(database)/documents/clubs/$(existing().clubId)).data.ownerUid == request.auth.uid) ||
+            (
+              incoming().clubId != '' &&
+              incoming().clubId != existing().clubId &&
+              incoming().freeAgent == false &&
+              incoming().onTransferList == false &&
+              get(/databases/$(database)/documents/clubs/$(incoming().clubId)).data.ownerUid == request.auth.uid &&
+              (
+                existing().freeAgent == true ||
+                existing().onTransferList == true ||
+                (existing().clubId != '' && get(/databases/$(database)/documents/clubs/$(existing().clubId)).data.ownerUid == '')
+              )
+            )
+          )
+        )
+      );
+      allow delete: if isAdmin() && isValidId(playerId) && existing().freeAgent == true;
+    }
+
+    match /coaches/{coachId} {
+      allow get: if isSignedIn() && isValidId(coachId) && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+                       isValidId(coachId) &&
+                       isValidCoach(incoming()) &&
+                       incoming().ownerUid == request.auth.uid;
+      allow update: if isSignedIn() &&
+                       isValidId(coachId) &&
+                       (isAdmin() || (
+                         existing().ownerUid == request.auth.uid &&
+                         isValidCoach(incoming()) &&
+                         incoming().ownerUid == existing().ownerUid &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['active'])
+                       ));
+      allow delete: if isSignedIn() && isValidId(coachId) && (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    match /training_logs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+                       isValidId(logId) &&
+                       incoming().keys().hasAll(['ownerUid', 'clubId', 'playerId', 'playerName', 'attributeTrained', 'delta', 'costTokens', 'jalaliDate', 'createdAt']) &&
+                       incoming().keys().hasOnly(['ownerUid', 'clubId', 'playerId', 'playerName', 'attributeTrained', 'delta', 'costTokens', 'programKey', 'coachId', 'clubLevel', 'jalaliDate', 'createdAt']) &&
+                       incoming().ownerUid == request.auth.uid &&
+                       (incoming().delta is int || incoming().delta is float) && incoming().delta > 0 && incoming().delta <= 10 &&
+                       incoming().costTokens is int && incoming().costTokens >= 0 &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+      allow update, delete: if false;
+    }
+
+    function isMatchHomeOwner(m) {
+      return m.homeOwnerUid == request.auth.uid ||
+             (exists(/databases/$(database)/documents/clubs/$(m.homeClubId)) &&
+              get(/databases/$(database)/documents/clubs/$(m.homeClubId)).data.ownerUid == request.auth.uid);
+    }
+
+    function isMatchAwayOwner(m) {
+      return m.awayOwnerUid == request.auth.uid ||
+             (exists(/databases/$(database)/documents/clubs/$(m.awayClubId)) &&
+              get(/databases/$(database)/documents/clubs/$(m.awayClubId)).data.ownerUid == request.auth.uid);
+    }
+
+    match /matches/{matchId} {
+      allow get: if isSignedIn() && isValidId(matchId);
+      allow list: if isSignedIn() && existing().realm == 'fcm_global';
+      allow create: if isSignedIn() && isValidId(matchId) && isValidMatch(incoming()) && (
+        isAdmin() ||
+        (incoming().matchType == 'friendly' &&
+         (incoming().homeOwnerUid == request.auth.uid || incoming().awayOwnerUid == request.auth.uid) &&
+         incoming().status == 'scheduled') ||
+        (incoming().matchType == 'league' &&
+         incoming().status == 'scheduled' &&
+         incoming().roundNumber >= 1 && incoming().roundNumber <= 13 &&
+         'leagueCode' in incoming() &&
+         exists(/databases/$(database)/documents/leagues/$(incoming().leagueCode)) &&
+         get(/databases/$(database)/documents/leagues/$(incoming().leagueCode)).data.active == true) ||
+        (incoming().matchType == 'knockout' &&
+         incoming().status == 'scheduled' &&
+         incoming().roundNumber >= 1 && incoming().roundNumber <= 10)
+      );
+      allow update: if isSignedIn() && isValidId(matchId) && (
+        (isAdmin() && isValidMatch(incoming())) ||
+        (
+          isNotBanned() &&
+          existing().status != 'completed' &&
+          (
+            (
+              isMatchHomeOwner(existing()) &&
+              existing().status == 'scheduled' &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'homeFormation', 'homeTactic', 'homeStrategy', 'homeLineupIds', 'homeBenchIds',
+                'homePenaltyTakerId', 'homeFreeKickTakerId', 'updatedAt'
+              ])
+            ) ||
+            (
+              isMatchAwayOwner(existing()) &&
+              existing().status == 'scheduled' &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'awayFormation', 'awayTactic', 'awayStrategy', 'awayLineupIds', 'awayBenchIds',
+                'awayPenaltyTakerId', 'awayFreeKickTakerId', 'updatedAt'
+              ])
+            ) ||
+            (
+              existing().matchType == 'friendly' &&
+              existing().status == 'scheduled' &&
+              (isMatchHomeOwner(existing()) || isMatchAwayOwner(existing())) &&
+              incoming().status == 'scheduled' &&
+              incoming().kickoffIrst in ['۱۹:۰۰', '۱۶:۲۰'] &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['kickoffIrst', 'kickoffJalali', 'scheduledAtMs', 'updatedAt'])
+            ) ||
+            (
+              existing().matchType == 'league' &&
+              existing().status == 'scheduled' &&
+              incoming().status == 'scheduled' &&
+              incoming().kickoffIrst in ['۱۴:۰۰', '۱۳:۰۰', '۱۲:۰۰', '۱۶:۰۰', '۱۷:۳۰', '۲۰:۰۰', '۲۱:۰۰'] &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['kickoffIrst', 'kickoffJalali', 'scheduledAtMs', 'updatedAt'])
+            ) ||
+            (
+              (
+                isMatchHomeOwner(existing()) ||
+                isMatchAwayOwner(existing()) ||
+                (existing().matchType in ['league', 'knockout'] && existing().scheduledAtMs > 0 && existing().scheduledAtMs <= request.time.toMillis())
+              ) &&
+              (
+                (existing().status == 'scheduled' && incoming().status == 'in_progress') ||
+                (existing().status == 'scheduled' && incoming().status == 'completed' &&
+                 existing().scheduledAtMs + 180000 <= request.time.toMillis() &&
+                 incoming().revealAtMs == existing().scheduledAtMs + 180000) ||
+                (existing().status == 'in_progress' && incoming().status == 'completed' && existing().revealAtMs <= request.time.toMillis() &&
+                 incoming().homeScore == existing().homeScore && incoming().awayScore == existing().awayScore &&
+                 incoming().get('penaltyHomeScore', -1) == existing().get('penaltyHomeScore', -1) &&
+                 incoming().get('penaltyAwayScore', -1) == existing().get('penaltyAwayScore', -1) &&
+                 incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+              )
+            )
+          ) &&
+          isValidMatch(incoming())
+        )
+      );
+      allow delete: if false;
+    }
+
+    match /transfer_offers/{offerId} {
+      // Hidden offers: ONLY buyer and seller can read/list!
+      allow get: if isSignedIn() && isValidId(offerId) && (request.auth.uid in existing().participantUids || isAdmin());
+      allow list: if isSignedIn() && (request.auth.uid in existing().participantUids || isAdmin());
+      allow create: if isSignedIn() &&
+                       isValidId(offerId) &&
+                       isNotBanned() &&
+                       isValidTransferOffer(incoming()) &&
+                       incoming().buyerOwnerUid == request.auth.uid &&
+                       request.auth.uid in incoming().participantUids &&
+                       incoming().status == 'pending';
+      allow update: if isSignedIn() &&
+                       isValidId(offerId) &&
+                       isNotBanned() &&
+                       isValidTransferOffer(incoming()) &&
+                       incoming().buyerOwnerUid == existing().buyerOwnerUid &&
+                       incoming().sellerOwnerUid == existing().sellerOwnerUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (
+                           existing().status == 'pending' &&
+                           (
+                             (request.auth.uid == existing().buyerOwnerUid && incoming().status == 'cancelled' &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+                             (request.auth.uid == existing().sellerOwnerUid && incoming().status in ['accepted', 'rejected'] &&
+                              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'sellerFeePaid', 'updatedAt']))
+                           )
+                         ) ||
+                         (
+                           existing().status in ['accepted', 'rejected'] &&
+                           request.auth.uid == existing().buyerOwnerUid &&
+                           incoming().status == existing().status &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['buyerNotifiedAck', 'updatedAt'])
+                         )
+                       );
+      allow delete: if false;
+    }
+
+    match /friendly_requests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) && (request.auth.uid in existing().participantUids || isAdmin());
+      allow list: if isSignedIn() && (request.auth.uid in existing().participantUids || isAdmin());
+      allow create: if isSignedIn() &&
+                       isValidId(requestId) &&
+                       isNotBanned() &&
+                       isValidFriendlyRequest(incoming()) &&
+                       incoming().fromOwnerUid == request.auth.uid &&
+                       request.auth.uid in incoming().participantUids &&
+                       incoming().status == 'pending';
+      allow update: if isSignedIn() &&
+                       isValidId(requestId) &&
+                       isNotBanned() &&
+                       isValidFriendlyRequest(incoming()) &&
+                       existing().status == 'pending' &&
+                       incoming().fromOwnerUid == existing().fromOwnerUid &&
+                       incoming().toOwnerUid == existing().toOwnerUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (request.auth.uid == existing().toOwnerUid && incoming().status in ['accepted', 'rejected'] &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'matchId', 'updatedAt'])) ||
+                         (request.auth.uid == existing().fromOwnerUid && incoming().status == 'cancelled' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                       );
+      allow delete: if false;
+    }
+
+    match /loans/{loanId} {
+      allow get: if isSignedIn() && isValidId(loanId) && (request.auth.uid in existing().participantUids || isAdmin());
+      allow list: if isSignedIn() && (request.auth.uid in existing().participantUids || isAdmin());
+      allow create: if isSignedIn() &&
+                       isValidId(loanId) &&
+                       isNotBanned() &&
+                       isValidLoan(incoming()) &&
+                       request.auth.uid in incoming().participantUids &&
+                       incoming().status == 'active';
+      allow update: if isSignedIn() &&
+                       isValidId(loanId) &&
+                       isNotBanned() &&
+                       isValidLoan(incoming()) &&
+                       existing().status == 'active' &&
+                       request.auth.uid in existing().participantUids &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /transfer_history/{entryId} {
+      allow get: if isSignedIn() && isValidId(entryId);
+      allow list: if isSignedIn() && existing().realm == 'fcm_global';
+      allow create: if isSignedIn() &&
+                       isValidId(entryId) &&
+                       isNotBanned() &&
+                       incoming().keys().hasAll(['realm', 'playerId', 'playerName', 'fromClubName', 'toClubName', 'transferType', 'jalaliDate', 'createdAt']) &&
+                       incoming().keys().hasOnly(['realm', 'playerId', 'playerName', 'fromClubName', 'toClubName', 'transferType', 'jalaliDate', 'createdAt']) &&
+                       incoming().realm == 'fcm_global' &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+      allow update, delete: if false;
+    }
+
+    match /news/{newsId} {
+      allow get: if isSignedIn() && isValidId(newsId);
+      allow list: if isSignedIn() && existing().realm == 'fcm_global';
+      allow create: if isSignedIn() &&
+                       isValidId(newsId) &&
+                       isValidNews(incoming()) &&
+                       incoming().authorUid == request.auth.uid &&
+                       (isAdmin() || (isNotBanned() && incoming().newsType != 'announcement'));
+      allow update: if isSignedIn() &&
+                       isValidId(newsId) &&
+                       isValidNews(incoming()) &&
+                       incoming().authorUid == existing().authorUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         isAdmin() ||
+                         (isNotBanned() && incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt']))
+                       );
+      allow delete: if isAdmin() && isValidId(newsId);
+
+      // Comments disabled completely
+      match /comments/{commentId} {
+        allow read, write: if false;
+      }
+    }
+
+    // Chat, direct messages, and friend/social relations disabled completely
+    match /public_chat/{msgId} {
+      allow read, write: if false;
+    }
+
+    match /private_threads/{threadId} {
+      allow read, write: if false;
+
+      match /messages/{msgId} {
+        allow read, write: if false;
+      }
+    }
+
+    match /social_relations/{relationId} {
+      allow read, write: if false;
+    }
+
+    match /abuse_reports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && (existing().reporterUid == request.auth.uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() &&
+                       isValidId(reportId) &&
+                       isNotBanned() &&
+                       incoming().keys().hasAll(['reporterUid', 'reportedUid', 'reason', 'status', 'createdAt']) &&
+                       incoming().keys().hasOnly(['reporterUid', 'reportedUid', 'reason', 'status', 'createdAt']) &&
+                       incoming().reporterUid == request.auth.uid &&
+                       incoming().reason is string && incoming().reason.size() >= 4 && incoming().reason.size() <= 400 &&
+                       incoming().status == 'pending' &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+      allow update, delete: if isAdmin() && isValidId(reportId);
+    }
+
+    match /coaching_offers/{offerId} {
+      allow get: if isSignedIn() && isValidId(offerId) && (request.auth.uid in existing().participantUids || isAdmin());
+      allow list: if isSignedIn() && (request.auth.uid in existing().participantUids || isAdmin());
+      allow create: if isSignedIn() &&
+                       isValidId(offerId) &&
+                       incoming().keys().hasAll(['participantUids', 'clubId', 'clubNameFa', 'fromOwnerUid', 'targetUserId', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['participantUids', 'clubId', 'clubNameFa', 'fromOwnerUid', 'targetUserId', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().fromOwnerUid == request.auth.uid &&
+                       request.auth.uid in incoming().participantUids &&
+                       incoming().status == 'pending' &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+      allow update: if isSignedIn() &&
+                       isValidId(offerId) &&
+                       existing().status == 'pending' &&
+                       request.auth.uid == existing().targetUserId &&
+                       incoming().status in ['accepted', 'rejected'] &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /economy_config/{docId} {
+      allow get: if isSignedIn() && isValidId(docId);
+      allow list: if isSignedIn() && existing().realm == 'fcm_global';
+      // Admin edits server economy config; bootstrap allowed only if doc does not exist yet
+      allow create: if isSignedIn() && isValidId(docId) && isValidEconomyConfig(incoming()) &&
+                       (isAdmin() || !exists(/databases/$(database)/documents/economy_config/$(docId)));
+      allow update: if isSignedIn() && isValidId(docId) && isValidEconomyConfig(incoming()) && isAdmin();
+      allow delete: if false;
+    }
+
+    match /public_ids/{publicId} {
+      allow get: if isSignedIn() && isValidId(publicId);
+      allow list: if isAdmin();
+      allow create: if isSignedIn() &&
+                       isValidId(publicId) &&
+                       publicId.matches('^CL-[0-9]{6}$') &&
+                       incoming().keys().hasAll(['uid', 'publicId', 'createdAt']) &&
+                       incoming().keys().hasOnly(['uid', 'publicId', 'createdAt']) &&
+                       incoming().uid == request.auth.uid &&
+                       incoming().publicId == publicId &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+      allow update, delete: if false;
+    }
+
+    match /usernames/{reservationId} {
+      allow get: if isSignedIn() && isValidId(reservationId);
+      allow list: if isAdmin();
+      allow create: if isSignedIn() &&
+                       isValidId(reservationId) &&
+                       reservationId.matches('^un_[a-f0-9]{24}$') &&
+                       incoming().keys().hasAll(['uid', 'normalizedKey', 'displayName', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['uid', 'normalizedKey', 'displayName', 'updatedAt']) &&
+                       incoming().uid == request.auth.uid &&
+                       incoming().normalizedKey is string && incoming().normalizedKey.size() >= 2 && incoming().normalizedKey.size() <= 60 &&
+                       incoming().displayName is string && incoming().displayName.size() >= 2 && incoming().displayName.size() <= 30 &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+      allow update: if isSignedIn() &&
+                       isValidId(reservationId) &&
+                       existing().uid == request.auth.uid &&
+                       incoming().uid == request.auth.uid &&
+                       incoming().keys().hasAll(['uid', 'normalizedKey', 'displayName', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['uid', 'normalizedKey', 'displayName', 'updatedAt']) &&
+                       incoming().normalizedKey == existing().normalizedKey &&
+                       incoming().displayName is string && incoming().displayName.size() >= 2 && incoming().displayName.size() <= 30 &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+      allow delete: if isSignedIn() && isValidId(reservationId) && (existing().uid == request.auth.uid || isAdmin());
+    }
+
+    match /match_payouts/{payoutId} {
+      allow get: if isSignedIn() && isValidId(payoutId) && (resource == null || existing().uid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().uid == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+                       isValidId(payoutId) &&
+                       incoming().keys().hasAll(['matchId', 'uid', 'leagueCode', 'coinsPaid', 'diamondsPaid', 'createdAt']) &&
+                       incoming().keys().hasOnly(['matchId', 'uid', 'leagueCode', 'coinsPaid', 'diamondsPaid', 'createdAt']) &&
+                       incoming().uid == request.auth.uid &&
+                       incoming().matchId is string && incoming().matchId.size() >= 1 && incoming().matchId.size() <= 128 &&
+                       incoming().leagueCode is string && incoming().leagueCode.size() <= 40 &&
+                       incoming().coinsPaid is int && incoming().coinsPaid >= 0 && incoming().coinsPaid <= 10000 &&
+                       incoming().diamondsPaid is int && incoming().diamondsPaid == 0 &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+      allow update, delete: if false;
+    }
+
+    match /season_awards/{awardId} {
+      allow get: if isSignedIn() && isValidId(awardId) && (resource == null || existing().uid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().uid == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() &&
+                       isValidId(awardId) &&
+                       incoming().keys().hasAll(['uid', 'seasonNumber', 'leagueCode', 'awardRole', 'coinsPaid', 'diamondsPaid', 'createdAt']) &&
+                       incoming().keys().hasOnly(['uid', 'seasonNumber', 'leagueCode', 'awardRole', 'coinsPaid', 'diamondsPaid', 'createdAt']) &&
+                       incoming().uid == request.auth.uid &&
+                       incoming().seasonNumber is int && incoming().seasonNumber >= 1 &&
+                       incoming().leagueCode is string && incoming().leagueCode.size() >= 2 && incoming().leagueCode.size() <= 40 &&
+                       incoming().awardRole in ['champion', 'runner_up', 'third', 'top_scorer', 'top_assist'] &&
+                       incoming().coinsPaid is int && incoming().coinsPaid >= 0 && incoming().coinsPaid <= 200000 &&
+                       incoming().diamondsPaid is int && incoming().diamondsPaid >= 0 && incoming().diamondsPaid <= 50 &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+      allow update, delete: if false;
+    }
+
+    match /app_status/{docId} {
+      allow get: if docId == 'maintenance' || isSignedIn();
+      allow list: if isSignedIn();
+      allow create, update: if isAdmin() && docId == 'maintenance' && isValidAppStatus(incoming());
+      allow delete: if false;
+    }
+  }
+}
