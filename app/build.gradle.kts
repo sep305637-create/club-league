@@ -13,7 +13,7 @@ android {
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "ir.aliibnabitalib.schoolapp"
+    applicationId = "ir.clubleague.game"
     minSdk = 24
     targetSdk = 36
     versionCode = 5
