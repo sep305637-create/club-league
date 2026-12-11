@@ -91,8 +91,13 @@ jobs:
             echo "::error::Signed release APK was not found."
             exit 1
           fi
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner 2>/dev/null | sort -V | tail -n 1)"
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::apksigner was not found in the Android SDK build-tools."
+            exit 1
+          fi
           echo "Release APK: $APK_PATH"
-          keytool -printcert -jarfile "$APK_PATH"
+          "$APKSIGNER" verify --verbose --print-certs "$APK_PATH"
 
       - name: Upload signed release APK
         if: steps.release-signing.outputs.available == 'true'
