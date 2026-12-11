@@ -1,0 +1,39 @@
+{
+  "project_info": {
+    "project_number": "491018747523",
+    "project_id": "gen-lang-client-0275816189",
+    "storage_bucket": "gen-lang-client-0275816189.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:491018747523:android:76b058ea52c6962bb125b6",
+        "android_client_info": {
+          "package_name": "ir.clubleague.game"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "491018747523-m5vsc9mhe83gqs3g7btd5ka3mas5t4hc.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCjCXOq4luiDOIoo5E2J9KZ_FQuPDANR1w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "491018747523-m5vsc9mhe83gqs3g7btd5ka3mas5t4hc.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
