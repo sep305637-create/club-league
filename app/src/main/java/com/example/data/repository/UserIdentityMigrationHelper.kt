@@ -233,6 +233,25 @@ internal class UserIdentityMigrationHelper(
               "temporarilyDisabled" to false,
               "updatedAt" to FieldValue.serverTimestamp(),
             )
+            // Backfill fields required by current Firestore rules for accounts created by older app versions.
+            // Preserve existing game progress and balances; only supply defaults when a required field is absent or malformed.
+            if (userSnap.get("uid") !is String) userUpdates["uid"] = uid
+            if (userSnap.get("role") !is String) userUpdates["role"] = "manager"
+            if (userSnap.get("chatMutedUntilMs") !is Long && userSnap.get("chatMutedUntilMs") !is Int) {
+              userUpdates["chatMutedUntilMs"] = 0L
+            }
+            if (userSnap.get("lastDailyPackAtMs") !is Long && userSnap.get("lastDailyPackAtMs") !is Int) {
+              userUpdates["lastDailyPackAtMs"] = 0L
+            }
+            if (userSnap.get("careerMatches") !is Long && userSnap.get("careerMatches") !is Int) userUpdates["careerMatches"] = 0
+            if (userSnap.get("careerWins") !is Long && userSnap.get("careerWins") !is Int) userUpdates["careerWins"] = 0
+            if (userSnap.get("careerDraws") !is Long && userSnap.get("careerDraws") !is Int) userUpdates["careerDraws"] = 0
+            if (userSnap.get("careerLosses") !is Long && userSnap.get("careerLosses") !is Int) userUpdates["careerLosses"] = 0
+            if (userSnap.get("careerTitles") !is Long && userSnap.get("careerTitles") !is Int) userUpdates["careerTitles"] = 0
+            if (userSnap.get("globalRankScore") !is Long && userSnap.get("globalRankScore") !is Int) userUpdates["globalRankScore"] = 0
+            if (userSnap.get("tutorialCompleted") !is Boolean) userUpdates["tutorialCompleted"] = false
+            if (userSnap.getTimestamp("createdAt") == null) userUpdates["createdAt"] = FieldValue.serverTimestamp()
+
             if (isAdmin && current.fcTokenBalance < AdminAccessPolicy.ADMIN_INFINITE_COINS) {
               userUpdates["fcTokenBalance"] = effectiveCoins
             }
