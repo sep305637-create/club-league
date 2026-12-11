@@ -24,6 +24,9 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # The action's default "tools" package is obsolete and makes sdkmanager fail.
+          packages: platform-tools
 
       - name: Create the project's expected debug keystore
         run: |
