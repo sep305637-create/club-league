@@ -82,6 +82,18 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew --no-daemon :app:assembleRelease
 
+      - name: Print release APK signing certificate
+        if: steps.release-signing.outputs.available == 'true'
+        shell: bash
+        run: |
+          APK_PATH="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
+          if [ -z "$APK_PATH" ]; then
+            echo "::error::Signed release APK was not found."
+            exit 1
+          fi
+          echo "Release APK: $APK_PATH"
+          keytool -printcert -jarfile "$APK_PATH"
+
       - name: Upload signed release APK
         if: steps.release-signing.outputs.available == 'true'
         uses: actions/upload-artifact@v4
